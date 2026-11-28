@@ -33,7 +33,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // MabiGo never serves private files through Laravel's /storage route.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

@@ -1,0 +1,1010 @@
+{
+    "info": {
+        "name": "MabiGo API v1",
+        "description": "MabiGo habal-habal & pedicab booking API (Municipality of Mabinay). Developed by EAJ Web Development Services: https://www.facebook.com/eajwebdev\n\nErrors are always JSON: { \"message\": \"...\", \"errors\": { field: [..] }, \"code\": \"SNAKE_CASE_CODE\" }.\n\nSet `base_url` (local: http://localhost:8000/api/v1). Run 'Guest session' or 'Driver OTP verify' first; they store the token.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "variable": [
+        {
+            "key": "base_url",
+            "value": "http://localhost:8000/api/v1"
+        },
+        {
+            "key": "guest_token",
+            "value": ""
+        },
+        {
+            "key": "driver_token",
+            "value": ""
+        },
+        {
+            "key": "driver_phone",
+            "value": "09171234567"
+        },
+        {
+            "key": "otp_code",
+            "value": "000000"
+        },
+        {
+            "key": "device_uuid",
+            "value": "0b9f3c7e-2d4a-4b8e-9a51-6c1f0e2d3a4b"
+        },
+        {
+            "key": "ride_id",
+            "value": ""
+        }
+    ],
+    "item": [
+        {
+            "name": "System",
+            "item": [
+                {
+                    "name": "Health",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/health",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "health"
+                            ]
+                        },
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Guest (passenger)",
+            "item": [
+                {
+                    "name": "Guest session",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/guest/session",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "guest",
+                                "session"
+                            ]
+                        },
+                        "auth": {
+                            "type": "noauth"
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"device_uuid\": \"{{device_uuid}}\",\n    \"name\": \"Juan Dela Cruz\",\n    \"phone\": \"0917 123 4567\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "description": "No registration. Creates/updates the guest for this device and returns a Sanctum token (ability: guest). Errors: BLOCKED (403), OTP_REQUIRED (403, only when require_passenger_otp is on; resend with otp_code)."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "const value = body.token;",
+                                    "if (value) { pm.collectionVariables.set('guest_token', value); }"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Guest OTP request (only if require_passenger_otp)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/guest/otp/request",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "guest",
+                                "otp",
+                                "request"
+                            ]
+                        },
+                        "auth": {
+                            "type": "noauth"
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"phone\": \"0917 123 4567\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Guest me",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/guest/me",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "guest",
+                                "me"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{guest_token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Guest update profile",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/guest/profile",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "guest",
+                                "profile"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{guest_token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"name\": \"Juan D.\",\n    \"phone\": \"0917 123 4567\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Guest FCM token",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/guest/fcm-token",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "guest",
+                                "fcm-token"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{guest_token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"token\": \"fcm-registration-token\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Driver: login",
+            "item": [
+                {
+                    "name": "Driver OTP request",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/driver/otp/request",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "driver",
+                                "otp",
+                                "request"
+                            ]
+                        },
+                        "auth": {
+                            "type": "noauth"
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"phone\": \"{{driver_phone}}\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "description": "6-digit SMS code, valid 5 min, max 3 requests / 10 min (OTP_RATE_LIMITED). In local debug with SMS_DRIVER=log the response includes debug_code."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "const value = body.debug_code;",
+                                    "if (value) { pm.collectionVariables.set('otp_code', value); }"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Driver OTP verify",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/driver/otp/verify",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "driver",
+                                "otp",
+                                "verify"
+                            ]
+                        },
+                        "auth": {
+                            "type": "noauth"
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"phone\": \"{{driver_phone}}\",\n    \"code\": \"{{otp_code}}\",\n    \"device_name\": \"Postman\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "description": "Creates the driver user + draft driver on first login. Errors: OTP_INVALID, OTP_EXPIRED, OTP_TOO_MANY_ATTEMPTS (422), ACCOUNT_DISABLED (403)."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const body = pm.response.json();",
+                                    "const value = body.token;",
+                                    "if (value) { pm.collectionVariables.set('driver_token', value); }"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Driver logout",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/driver/logout",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "driver",
+                                "logout"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{driver_token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Driver: registration",
+            "item": [
+                {
+                    "name": "Driver me",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/driver/me",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "driver",
+                                "me"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{driver_token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "description": "Status, per-document status + reject reasons, missing documents."
+                    }
+                },
+                {
+                    "name": "Driver profile (any subset of fields)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/driver/profile",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "driver",
+                                "profile"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{driver_token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"full_name\": \"Pedro Santos\",\n    \"birthdate\": \"1990-05-17\",\n    \"barangay_id\": 1,\n    \"address\": \"Purok 3, Poblacion\",\n    \"emergency_contact_name\": \"Ana Santos\",\n    \"emergency_contact_phone\": \"0918 123 4567\",\n    \"vehicle_type\": \"habal_habal\",\n    \"plate_no\": \"123ABC\",\n    \"body_no\": null,\n    \"vehicle_make\": \"Honda TMX\",\n    \"vehicle_color\": \"Red\",\n    \"license_no\": \"G01-23-456789\",\n    \"license_expires_at\": \"2028-05-17\",\n    \"license_restriction_codes\": \"A, A1\",\n    \"lgu_permit_no\": null,\n    \"consent_tracking\": true,\n    \"consent_privacy\": true\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "description": "Partial updates allowed (resumable wizard). Must be 18+, license must not be expired. Editing license/plate/vehicle type after approval sends the driver back to pending."
+                    }
+                },
+                {
+                    "name": "Driver upload document: license_front",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/driver/documents",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "driver",
+                                "documents"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{driver_token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "type",
+                                    "value": "license_front",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "file",
+                                    "type": "file",
+                                    "src": []
+                                }
+                            ]
+                        },
+                        "description": "Multipart. JPG/PNG/HEIC up to 8 MB; stored privately as JPG max 1600 px with metadata removed."
+                    }
+                },
+                {
+                    "name": "Driver upload document: license_back",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/driver/documents",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "driver",
+                                "documents"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{driver_token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "type",
+                                    "value": "license_back",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "file",
+                                    "type": "file",
+                                    "src": []
+                                }
+                            ]
+                        },
+                        "description": "Multipart. JPG/PNG/HEIC up to 8 MB; stored privately as JPG max 1600 px with metadata removed."
+                    }
+                },
+                {
+                    "name": "Driver upload document: selfie_with_license",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/driver/documents",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "driver",
+                                "documents"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{driver_token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "type",
+                                    "value": "selfie_with_license",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "file",
+                                    "type": "file",
+                                    "src": []
+                                }
+                            ]
+                        },
+                        "description": "Multipart. JPG/PNG/HEIC up to 8 MB; stored privately as JPG max 1600 px with metadata removed."
+                    }
+                },
+                {
+                    "name": "Driver upload document: vehicle_photo",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/driver/documents",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "driver",
+                                "documents"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{driver_token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "type",
+                                    "value": "vehicle_photo",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "file",
+                                    "type": "file",
+                                    "src": []
+                                }
+                            ]
+                        },
+                        "description": "Multipart. JPG/PNG/HEIC up to 8 MB; stored privately as JPG max 1600 px with metadata removed."
+                    }
+                },
+                {
+                    "name": "Driver upload document: or_cr",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/driver/documents",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "driver",
+                                "documents"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{driver_token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "type",
+                                    "value": "or_cr",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "file",
+                                    "type": "file",
+                                    "src": []
+                                }
+                            ]
+                        },
+                        "description": "Multipart. JPG/PNG/HEIC up to 8 MB; stored privately as JPG max 1600 px with metadata removed."
+                    }
+                },
+                {
+                    "name": "Driver upload document: lgu_permit",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/driver/documents",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "driver",
+                                "documents"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{driver_token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "type",
+                                    "value": "lgu_permit",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "file",
+                                    "type": "file",
+                                    "src": []
+                                }
+                            ]
+                        },
+                        "description": "Multipart. JPG/PNG/HEIC up to 8 MB; stored privately as JPG max 1600 px with metadata removed."
+                    }
+                },
+                {
+                    "name": "Driver upload document: profile_photo",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/driver/documents",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "driver",
+                                "documents"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{driver_token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "type",
+                                    "value": "profile_photo",
+                                    "type": "text"
+                                },
+                                {
+                                    "key": "file",
+                                    "type": "file",
+                                    "src": []
+                                }
+                            ]
+                        },
+                        "description": "Multipart. JPG/PNG/HEIC up to 8 MB; stored privately as JPG max 1600 px with metadata removed."
+                    }
+                },
+                {
+                    "name": "Driver submit for approval",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/driver/submit",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "driver",
+                                "submit"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{driver_token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "description": "Errors: PROFILE_INCOMPLETE (422, errors list each missing field/document), ALREADY_SUBMITTED / ALREADY_APPROVED (409)."
+                    }
+                },
+                {
+                    "name": "Driver FCM token",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/driver/fcm-token",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "driver",
+                                "fcm-token"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{driver_token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"token\": \"fcm-registration-token\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Driver: availability",
+            "item": [
+                {
+                    "name": "Driver go online",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/driver/online",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "driver",
+                                "online"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{driver_token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"lat\": 9.734,\n    \"lng\": 122.926,\n    \"accuracy\": 8\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        },
+                        "description": "Approved drivers only. Errors: NOT_APPROVED, SUSPENDED, LICENSE_EXPIRED (403)."
+                    }
+                },
+                {
+                    "name": "Driver go offline",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/driver/offline",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "driver",
+                                "offline"
+                            ]
+                        },
+                        "auth": {
+                            "type": "bearer",
+                            "bearer": [
+                                {
+                                    "key": "token",
+                                    "value": "{{driver_token}}",
+                                    "type": "string"
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        }
+    ]
+}

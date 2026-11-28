@@ -33,7 +33,7 @@ class Driver extends Model
         'user_id', 'status', 'status_reason',
         'full_name', 'birthdate', 'barangay_id', 'address',
         'emergency_contact_name', 'emergency_contact_phone',
-        'vehicle_type', 'plate_no', 'body_no', 'vehicle_make', 'vehicle_color',
+        'vehicle_type', 'plate_no', 'body_no', 'vehicle_make', 'vehicle_color', 'photo_path',
         'license_no', 'license_expires_at', 'license_restriction_codes',
         'lgu_permit_no', 'consent_tracking_at', 'consent_privacy_at',
         'submitted_at', 'approved_at', 'approved_by',
