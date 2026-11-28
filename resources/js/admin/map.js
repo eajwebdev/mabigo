@@ -25,6 +25,12 @@ export function markerSvg({ color = STATE_COLORS.idle, letter = 'H', size = 34, 
 </svg>`;
 }
 
+/** Cluster bubble: count of drivers in one grid cell, coloured by the most common state. */
+export function clusterSvg(count, color = '#1B2760') {
+    const size = count > 99 ? 46 : count > 9 ? 40 : 34;
+    return { size, svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 46 46"><circle cx="23" cy="23" r="21" fill="${color}" fill-opacity="0.9" stroke="#fff" stroke-width="3"/><text x="23" y="28.5" font-family="Poppins,Arial,sans-serif" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">${count}</text></svg>` };
+}
+
 export function pinSvg(color = '#D81B60') {
     return `<svg xmlns="http://www.w3.org/2000/svg" width="30" height="40" viewBox="0 0 30 40"><path d="M15 39C11 33 2 26 2 15a13 13 0 1126 0c0 11-9 18-13 24z" fill="${color}" stroke="#fff" stroke-width="2"/><circle cx="15" cy="15" r="5" fill="#fff"/></svg>`;
 }
@@ -89,6 +95,8 @@ class GoogleAdapter {
         return m;
     }
     onMarkerClick(id, cb) { this.markers.get(id)?.addListener('click', cb); }
+    moveMarker(id, lat, lng) { this.markers.get(id)?.setPosition({ lat, lng }); }
+    onZoom(cb) { this.map.addListener('zoom_changed', () => cb(this.map.getZoom())); }
     removeMarker(id) { this.markers.get(id)?.setMap(null); this.markers.delete(id); }
     hasMarker(id) { return this.markers.has(id); }
     markerIds() { return [...this.markers.keys()]; }
@@ -144,6 +152,8 @@ class LeafletAdapter {
         return m;
     }
     onMarkerClick(id, cb) { this.markers.get(id)?.on('click', cb); }
+    moveMarker(id, lat, lng) { this.markers.get(id)?.setLatLng([lat, lng]); }
+    onZoom(cb) { this.map.on('zoomend', () => cb(this.map.getZoom())); }
     removeMarker(id) { this.markers.get(id)?.remove(); this.markers.delete(id); }
     hasMarker(id) { return this.markers.has(id); }
     markerIds() { return [...this.markers.keys()]; }
