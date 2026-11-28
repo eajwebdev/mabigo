@@ -35,14 +35,26 @@ return [
     ],
 
     /*
-    | Booking dispatch (Brief 3.4): offer to the nearest N online approved
-    | drivers within the search radius; an offer expires after the timeout.
+    | Booking dispatch (Brief 3.4, Prompt 05): offer to the nearest N online
+    | approved drivers within the search radius; offers time out after 20 s;
+    | after 30 s without an accept the radius doubles and the next N are
+    | offered; after 3 minutes the ride expires.
     */
     'dispatch' => [
-        'search_radius_km' => 5,
+        'search_radius_km' => 3,
         'max_drivers_offered' => 5,
-        'offer_timeout_seconds' => 30,
+        'offer_timeout_seconds' => 20,
+        'escalate_after_seconds' => 30,
+        'radius_multiplier' => 2,
+        'ride_expire_minutes' => 3,
+        'no_show_wait_minutes' => 5,
+        'road_factor' => 1.4,       // straight line x 1.4 ~ road distance
     ],
+
+    /*
+    | LGU hotline for SOS (TODO: get the number from the LGU).
+    */
+    'lgu_hotline' => env('MABIGO_LGU_HOTLINE', 'TODO'),
 
     /*
     | Driver tracking while online (Brief 3.3).
