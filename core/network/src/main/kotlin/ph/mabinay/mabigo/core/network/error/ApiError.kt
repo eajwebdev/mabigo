@@ -93,6 +93,7 @@ sealed interface ApiError {
         override val code: String,
         override val message: String?,
         override val httpStatus: Int?,
+        override val fieldErrors: Map<String, List<String>> = emptyMap(),
     ) : ApiError
 
     /** No connection / DNS / connection refused. Show the "No internet" banner with retry. */
@@ -124,6 +125,22 @@ object ApiErrorCode {
     const val SUSPENDED = "SUSPENDED"
     const val ALREADY_TAKEN = "ALREADY_TAKEN"
     const val INVALID_TRANSITION = "INVALID_TRANSITION"
+
+    // Booking / rides (kept as ApiError.Unknown(code) with fieldErrors)
+    const val ACTIVE_RIDE_EXISTS = "ACTIVE_RIDE_EXISTS"
+    const val TOO_MANY_PASSENGERS = "TOO_MANY_PASSENGERS"
+    const val OUTSIDE_SERVICE_AREA = "OUTSIDE_SERVICE_AREA"
+    const val TOO_MANY_BOOKINGS = "TOO_MANY_BOOKINGS"
+    const val NOT_RIDE_PARTY = "NOT_RIDE_PARTY"
+    const val NOT_COMPLETED = "NOT_COMPLETED"
+    const val ALREADY_RATED = "ALREADY_RATED"
+
+    // Guest OTP (only when require_passenger_otp is on)
+    const val OTP_NOT_REQUIRED = "OTP_NOT_REQUIRED"
+    const val OTP_RATE_LIMITED = "OTP_RATE_LIMITED"
+    const val OTP_INVALID = "OTP_INVALID"
+    const val OTP_EXPIRED = "OTP_EXPIRED"
+    const val OTP_TOO_MANY_ATTEMPTS = "OTP_TOO_MANY_ATTEMPTS"
 
     // Local (never sent by the server)
     const val LOCAL_NETWORK = "LOCAL_NETWORK"

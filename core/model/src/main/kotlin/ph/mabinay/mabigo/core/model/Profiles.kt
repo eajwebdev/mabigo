@@ -30,4 +30,5 @@ data class Place(
     val barangayId: Long? = null,
     val category: String? = null,
     val point: GeoPoint,
+    val barangayName: String? = null,
 )

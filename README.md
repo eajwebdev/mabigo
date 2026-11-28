@@ -92,7 +92,7 @@ Then run `app-passenger` or `app-driver`, or from the command line:
 
 ### Debug tools (debug builds only)
 
-The home screen shows **Map preview** (user location, draggable pickup pin, drop-off, route, and an
+In debug builds the **About** screen shows **Map preview** (user location, draggable pickup pin, drop-off, route, and an
 animated test driver) and **Realtime test** (connect to Reverb, subscribe to the public
 `mabigo-smoke-test` channel, ping `/health`). To send a test event:
 
@@ -115,6 +115,22 @@ $env:MABIGO_REVERB_KEY='<REVERB_APP_KEY from mabigo-api/.env>'; $env:MABIGO_PHP=
 $env:MABIGO_API_DIR='..\mabigo-api'; ./gradlew :core:realtime:testDebugUnitTest
 ```
 
+### Live passenger end-to-end test (opt-in)
+
+`app-passenger`'s `LivePassengerFlowTest` runs the real passenger code against the local API:
+guest session, booking, driver accept (plain HTTP as an approved simulated driver), then checks that
+the ride screen switches to tracking from the Reverb `RideStatusChanged` event, follows the driver,
+and rates the completed trip. Prepare a driver token (`php artisan mabigo:simulate-drivers --ticks=1 --count=1`,
+then `$user->createToken('android-e2e', ['driver'])` for `+639000000001`), then:
+
+```powershell
+$env:MABIGO_E2E_API='http://127.0.0.1:8000/api/v1/'; $env:MABIGO_REVERB_KEY='<REVERB_APP_KEY>'
+$env:MABIGO_DRIVER_TOKEN='<driver token>'; $env:MABIGO_DRIVER_LAT='9.73'; $env:MABIGO_DRIVER_LNG='122.93'
+./gradlew :app-passenger:testDebugUnitTest --tests '*LivePassengerFlowTest'
+```
+
+Test guests use `+63999xxxxxxx` numbers: delete them (and their rides) from the dev DB afterwards.
+
 
 ```bash
 ./gradlew testDebugUnitTest :core:model:test     # unit tests
@@ -128,7 +144,18 @@ $env:MABIGO_API_DIR='..\mabigo-api'; ./gradlew :core:realtime:testDebugUnitTest
 works. Create an upload keystore (never commit it, `*.jks` is git-ignored) and a real
 `signingConfig` before publishing.
 
-## 5. Android 6 / older phones
+## 5. Passenger app (prompt 07)
+
+Welcome (name + number once, OTP only when the API answers `OTP_REQUIRED`) -> Home/Book (map + sheet,
+GPS pickup pin, drop-off search over cached places/barangays or a map pin, vehicle, passenger stepper
+limited by `GET /config`, note, nearby drivers, fare range) -> ride screen (searching radar, driver card
+with LGU Verified, live marker, ETA, call / share / SOS / cancel, on trip, completed with cash fare and
+rating). History, Profile (edit, clear data) and About. The active ride is restored on launch
+(`GET /rides/active`). Ride updates come over `private-ride.{id}`; while the socket is down the app polls
+`GET /rides/{id}` every 5 s and shows "Last updated X s ago" when the driver position is stale.
+FCM ride notifications work once `app-passenger/google-services.json` exists.
+
+## 6. Android 6 / older phones
 
 An `MabiGo_API23` AVD (Android 6.0, google_apis x86) can be created from
 `system-images/android-23/google_apis/x86`. The Android emulator needs hardware acceleration on
@@ -141,7 +168,7 @@ Windows (enable **Windows Hypervisor Platform** or install the Android Emulator 
   DRIVER badge) from API 26; themed monochrome icon from API 33.
 - Production TLS: use a certificate chain trusted by Android 6/7 (not Let's Encrypt only). See the project brief.
 
-## EAJ credit
+## 7. EAJ credit
 
 `PoweredByEAJ()` (footer) and `EajAboutCard()` (About screen) are in
 `core/designsystem/.../eaj/PoweredByEAJ.kt`. Tapping the EAJ logo or name always opens

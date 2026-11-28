@@ -16,8 +16,8 @@ android {
 
     defaultConfig {
         applicationId = "ph.mabinay.mabigo"
-        versionCode = 1
-        versionName = "0.6.0"
+        versionCode = 2
+        versionName = "0.7.0"
     }
 }
 
@@ -51,6 +51,10 @@ dependencies {
     implementation(libs.firebase.messaging)
 
     baselineProfile(projects.baselineprofile)
+
+    // Live E2E test (LivePassengerFlowTest) builds the real data stack
+    testImplementation(libs.androidx.room.runtime)
+    testImplementation(libs.retrofit.kotlinx.serialization)
 
     // Robolectric + Compose UI tests + Roborazzi screenshots (JVM, no emulator needed)
     testImplementation(libs.robolectric)

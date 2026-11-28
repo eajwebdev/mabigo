@@ -25,7 +25,7 @@ import ph.mabinay.mabigo.core.model.ReverbConfig
 import ph.mabinay.mabigo.core.network.AuthEvents
 import ph.mabinay.mabigo.core.network.HealthRepository
 import ph.mabinay.mabigo.core.network.MabiGoApi
-import ph.mabinay.mabigo.core.network.NetworkMonitor
+import ph.mabinay.mabigo.core.network.ConnectivityNetworkMonitor
 import ph.mabinay.mabigo.core.network.interceptor.AuthInterceptor
 import ph.mabinay.mabigo.core.realtime.dev.HealthCheck
 import ph.mabinay.mabigo.core.realtime.dev.RealtimeTestViewModel
@@ -80,7 +80,7 @@ class RealtimeSmokeTest {
         val realtime = PusherRealtimeClient(
             env,
             SanctumChannelAuthorizer(okHttp, env),
-            NetworkMonitor(ApplicationProvider.getApplicationContext()),
+            ConnectivityNetworkMonitor(ApplicationProvider.getApplicationContext()),
         )
         val vm = RealtimeTestViewModel(realtime, HealthRepository(api), env)
 

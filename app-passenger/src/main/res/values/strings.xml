@@ -2,19 +2,217 @@
 <resources>
     <string name="app_name" translatable="false">MabiGo</string>
 
-    <string name="status_online">Online</string>
-    <string name="status_offline">Offline</string>
+    <!-- Common -->
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_ok">OK</string>
+    <string name="book_again">Book again</string>
 
-    <string name="home_greeting">Sakay na, Mabinayanon!</string>
-    <string name="home_subtitle">Habal-habal and pedicab booking for Mabinay. Booking arrives in the next update.</string>
-    <string name="home_api_checking">Checking MabiGo server…</string>
-    <string name="home_api_ok">MabiGo server: OK</string>
-    <string name="home_api_error">MabiGo server: %1$s</string>
-    <string name="home_build_info">Version %1$s · %2$s</string>
-    <string name="home_push_ready">Push notifications: ready</string>
-    <string name="home_push_missing">Push notifications: not set up (google-services.json missing)</string>
+    <!-- Errors -->
+    <string name="error_no_internet">No internet connection. Check your data or Wi-Fi and try again.</string>
+    <string name="error_timeout">The MabiGo server is taking too long. Please try again.</string>
+    <string name="error_server">The MabiGo server had a problem. Please try again in a moment.</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="error_session">Your session expired. Please try again.</string>
+    <string name="error_too_many_requests">Too many tries. Please wait a minute.</string>
+    <string name="error_blocked">This phone cannot book rides right now. Please contact the LGU of Mabinay.</string>
+    <string name="error_active_ride">You already have an active booking.</string>
+    <string name="error_too_many_bookings">Too many booking attempts. Please wait a few minutes and try again.</string>
+    <string name="error_outside_area">MabiGo is only available inside Mabinay for now. Move the pickup pin inside Mabinay.</string>
+    <string name="blocked_title">Booking is blocked</string>
+    <string name="blocked_call_lgu">Call the LGU (%1$s)</string>
+
+    <!-- Welcome (first launch) -->
+    <string name="welcome_title">Sakay na, Mabinayanon!</string>
+    <string name="welcome_subtitle">Book a habal-habal or pedicab in a few taps. No account, no password.</string>
+    <string name="welcome_name">Your name</string>
+    <string name="welcome_name_hint">e.g. Juan Dela Cruz</string>
+    <string name="welcome_phone">Mobile number</string>
+    <string name="welcome_phone_hint">09XX XXX XXXX</string>
+    <string name="welcome_phone_help">So your driver can call you.</string>
+    <string name="welcome_privacy">I agree that MabiGo and the LGU of Mabinay may use my name, number and trip locations to arrange my rides (Data Privacy Act, RA 10173).</string>
+    <string name="welcome_privacy_read">Read the privacy notice</string>
+    <string name="welcome_continue">Continue</string>
+    <string name="welcome_no_account">Saved on this phone only. You can change it later in Profile.</string>
+    <string name="welcome_error_name">Please enter your name (at least 2 letters).</string>
+    <string name="welcome_error_phone">Please enter a valid mobile number, e.g. 0917 123 4567.</string>
+    <string name="welcome_error_otp">Enter the 6-digit code we sent by SMS.</string>
+    <string name="welcome_otp">SMS code</string>
+    <string name="welcome_otp_help">Sent to %1$s</string>
+    <string name="welcome_otp_needed">Please verify your mobile number with the code we send by SMS.</string>
+    <string name="welcome_otp_sent">Code sent to %1$s.</string>
+    <string name="welcome_otp_resend">Send a new code</string>
+
+    <!-- Home / Book -->
+    <string name="home_nearby_drivers">%1$d online</string>
+    <string name="home_use_my_location">Use my location</string>
+    <string name="home_permission_title">Where should the driver pick you up?</string>
+    <string name="home_permission_body">MabiGo uses your location to put the pickup pin where you are. You can still move it by hand.</string>
+    <string name="home_permission_allow">Allow location</string>
+    <string name="home_tap_map_dropoff">Tap the map to set your drop-off.</string>
+    <string name="home_pickup_current">Pickup · your current location</string>
+    <string name="home_pickup_pinned">Pickup · pin moved by you</string>
+    <string name="home_pickup_detecting">Getting your location…</string>
+    <string name="home_pickup_finding_name">Finding the place name…</string>
+    <string name="home_pickup_drag_hint">Not here? Drag the pink pin.</string>
+    <string name="home_pickup_details">Pickup details</string>
+    <string name="home_pickup_details_hint">Landmark, e.g. in front of the chapel</string>
+    <string name="home_dropoff">Drop-off</string>
+    <string name="home_dropoff_hint">Where are you going?</string>
+    <string name="home_dropoff_pin">Pin on the map</string>
+    <string name="home_dropoff_clear">Clear drop-off</string>
+    <string name="home_passengers">Passengers</string>
+    <string name="home_passengers_max">Max %1$d for %2$s</string>
+    <string name="home_passengers_less">One passenger less</string>
+    <string name="home_passengers_more">One passenger more</string>
+    <string name="home_note">Note to driver (optional)</string>
+    <string name="home_note_hint">e.g. I have a bag of rice</string>
+    <string name="home_fare_estimate">Estimated fare (cash)</string>
+    <string name="home_fare_unavailable">Ask the driver</string>
+    <string name="home_distance_km">~%1$.1f km</string>
+    <string name="home_book">Book MabiGo</string>
+    <string name="home_booking_as">Booking as %1$s · %2$s</string>
+    <string name="home_fare_note">Fare follows the LGU-approved fare matrix. Pay the driver directly in cash.</string>
+    <string name="home_error_no_pickup">Set your pickup point first.</string>
+    <string name="home_error_no_dropoff">Choose where you are going.</string>
     <string name="home_dev_tools">Developer tools (debug build)</string>
     <string name="home_map_preview">Map preview</string>
     <string name="home_realtime_test">Realtime test</string>
-    <string name="home_retry_api">Check server again</string>
+    <string name="pickup_near_barangay">Brgy. %1$s, Mabinay</string>
+
+    <string name="vehicle_habal_habal">Habal-habal</string>
+    <string name="vehicle_habal_habal_desc">Motorcycle</string>
+    <string name="vehicle_pedicab">Pedicab</string>
+    <string name="vehicle_pedicab_desc">Tricycle / pedicab</string>
+
+    <!-- Drop-off search -->
+    <string name="dropoff_title">Where to?</string>
+    <string name="dropoff_search">Search places or barangays</string>
+    <string name="dropoff_search_hint">e.g. Public Market, Bagtic</string>
+    <string name="dropoff_choose_on_map">Choose on map</string>
+    <string name="dropoff_choose_on_map_hint">Drop a pin anywhere</string>
+    <string name="dropoff_place">Place</string>
+    <string name="dropoff_place_in">Place · Brgy. %1$s</string>
+    <string name="dropoff_barangay">Barangay</string>
+    <string name="dropoff_empty_title">No matches</string>
+    <string name="dropoff_empty_body">Try another name, or choose the spot on the map.</string>
+
+    <!-- Ride -->
+    <string name="ride_title">Your ride</string>
+    <string name="ride_code">Ride %1$s</string>
+    <string name="ride_live">Live</string>
+    <string name="ride_polling">Updating…</string>
+    <string name="ride_last_updated">Last updated %1$d s ago</string>
+    <string name="ride_pickup">Pickup</string>
+    <string name="ride_dropoff">Drop-off</string>
+    <string name="ride_fare_cash">About %1$s, cash</string>
+    <string name="ride_driver_default">Your driver</string>
+    <string name="ride_driver_rating">%1$.1f (%2$d)</string>
+    <string name="ride_call">Call driver</string>
+    <string name="ride_share">Share trip</string>
+    <string name="ride_sos">SOS</string>
+    <string name="ride_cancel">Cancel ride</string>
+    <string name="ride_share_subject">My MabiGo ride</string>
+    <string name="ride_share_text">I\'m on a MabiGo ride. Follow my trip live: %1$s</string>
+
+    <string name="searching_title">Nangita og driver…</string>
+    <string name="searching_subtitle">Finding a driver near you. This usually takes less than a minute.</string>
+    <string name="searching_cancel">Cancel booking</string>
+
+    <string name="tracking_title">Driver on the way</string>
+    <string name="tracking_eta">Arriving in about %1$d min</string>
+    <string name="tracking_on_the_way">Your driver is coming to the pickup point.</string>
+    <string name="tracking_arrived_title">Your driver is here</string>
+    <string name="tracking_arrived_body">Please go to the pickup point.</string>
+    <string name="tracking_check_plate">Always check that the plate number matches before riding.</string>
+
+    <string name="ontrip_title">On the way</string>
+    <string name="ontrip_to">To %1$s</string>
+
+    <string name="completed_title">Salamat sa pagsakay!</string>
+    <string name="completed_subtitle">You have arrived.</string>
+    <string name="completed_pay_cash">Please pay %1$s in cash</string>
+
+    <string name="ended_cancelled_title">Ride cancelled</string>
+    <string name="ended_cancelled_body">You cancelled this booking.</string>
+    <string name="ended_driver_cancelled_title">Driver cancelled</string>
+    <string name="ended_driver_cancelled_body">Sorry, your driver cancelled. Please book again.</string>
+    <string name="ended_expired_title">No driver found</string>
+    <string name="ended_expired_body">No driver accepted in time. Please try again in a few minutes.</string>
+    <string name="ended_no_show_title">Ride closed</string>
+    <string name="ended_no_show_body">The driver waited at the pickup point and marked this ride as a no-show.</string>
+
+    <string name="rate_title">Rate your driver</string>
+    <string name="rate_star_cd">%1$d star(s)</string>
+    <string name="rate_comment">Comment (optional)</string>
+    <string name="rate_submit">Send rating</string>
+    <string name="rate_thanks">Salamat! Thank you for rating.</string>
+    <string name="rate_pick_stars">Tap the stars to rate your driver.</string>
+
+    <string name="cancel_title">Cancel this ride?</string>
+    <string name="cancel_body">Why are you cancelling?</string>
+    <string name="cancel_reason_long_wait">The driver is taking too long</string>
+    <string name="cancel_reason_changed_plans">I changed my plans</string>
+    <string name="cancel_reason_other_ride">I found another ride</string>
+    <string name="cancel_reason_wrong_pickup">Wrong pickup location</string>
+    <string name="cancel_reason_other">Other reason</string>
+    <string name="cancel_confirm">Cancel ride</string>
+    <string name="cancel_keep">Keep ride</string>
+
+    <string name="sos_title">Send SOS?</string>
+    <string name="sos_body">The LGU of Mabinay will get your location and this ride\'s details right away.</string>
+    <string name="sos_send">Send SOS</string>
+    <string name="sos_sending">Sending…</string>
+    <string name="sos_sent_title">Help is on the way</string>
+    <string name="sos_sent_body">The LGU has been alerted.</string>
+    <string name="sos_failed_title">SOS not sent</string>
+    <string name="sos_no_location">Your location is not available. Call for help directly.</string>
+    <string name="sos_call_lgu">Call the LGU (%1$s)</string>
+    <string name="sos_call_emergency">Call %1$s</string>
+
+    <!-- History -->
+    <string name="history_title">My trips</string>
+    <string name="history_empty_title">No trips yet</string>
+    <string name="history_empty_body">Rides you book on this phone will show here.</string>
+    <string name="history_error_title">Could not load your trips</string>
+    <string name="history_offline_title">You are offline</string>
+    <string name="history_from">From %1$s</string>
+    <string name="history_load_more">Load more</string>
+
+    <!-- Profile -->
+    <string name="profile_title">Profile</string>
+    <string name="profile_intro">Your name and number are shown to your driver so they can call you.</string>
+    <string name="profile_save">Save</string>
+    <string name="profile_saved">Saved.</string>
+    <string name="profile_clear">Clear data on this phone</string>
+    <string name="profile_clear_hint">Removes your name, number and saved lists from this phone.</string>
+    <string name="profile_clear_title">Clear data?</string>
+    <string name="profile_clear_body">Your name and number will be removed from this phone. You can enter them again anytime.</string>
+    <string name="profile_clear_confirm">Clear</string>
+
+    <!-- About -->
+    <string name="about_title">About</string>
+    <string name="about_version">Version %1$s (%2$d)</string>
+    <string name="about_body">MabiGo connects residents of Mabinay with LGU-registered habal-habal and pedicab drivers.</string>
+    <string name="about_privacy">Privacy policy</string>
+    <string name="about_terms">Terms of use</string>
+    <string name="about_lgu_hotline">LGU hotline: %1$s</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_rides">Ride updates</string>
+    <string name="notif_channel_rides_desc">Driver found, driver arrived, trip finished.</string>
+    <string name="notif_accepted_title">Driver found!</string>
+    <string name="notif_accepted_body">Your driver is on the way.</string>
+    <string name="notif_arrived_title">Your driver has arrived</string>
+    <string name="notif_arrived_body">Please go to the pickup point.</string>
+    <string name="notif_started_title">Trip started</string>
+    <string name="notif_started_body">Enjoy your ride. Ingat!</string>
+    <string name="notif_completed_title">Salamat sa pagsakay!</string>
+    <string name="notif_completed_body">Please pay the driver in cash and rate your ride.</string>
+    <string name="notif_expired_title">No driver found</string>
+    <string name="notif_expired_body">No driver is available right now. Please try again.</string>
+    <string name="notif_cancelled_title">Driver cancelled</string>
+    <string name="notif_cancelled_body">Sorry, your driver cancelled. Please book again.</string>
+    <string name="notif_no_show_title">Ride closed</string>
+    <string name="notif_no_show_body">The driver marked you as a no-show.</string>
 </resources>

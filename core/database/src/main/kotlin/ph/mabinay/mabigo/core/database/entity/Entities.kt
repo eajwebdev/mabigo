@@ -64,9 +64,10 @@ data class PlaceEntity(
     val category: String?,
     val lat: Double,
     val lng: Double,
+    @ColumnInfo(name = "barangay_name") val barangayName: String? = null,
     @ColumnInfo(name = "updated_at") val updatedAtMillis: Long,
 )
 
-fun PlaceEntity.toModel() = Place(id, name, barangayId, category, GeoPoint(lat, lng))
+fun PlaceEntity.toModel() = Place(id, name, barangayId, category, GeoPoint(lat, lng), barangayName)
 
-fun Place.toEntity(now: Long) = PlaceEntity(id, name, barangayId, category, point.latitude, point.longitude, now)
+fun Place.toEntity(now: Long) = PlaceEntity(id, name, barangayId, category, point.latitude, point.longitude, barangayName, now)

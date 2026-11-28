@@ -56,7 +56,7 @@ object ApiErrorMapper {
             ApiErrorCode.SUSPENDED -> ApiError.Suspended(message, httpStatus)
             ApiErrorCode.ALREADY_TAKEN -> ApiError.AlreadyTaken(message, httpStatus)
             ApiErrorCode.INVALID_TRANSITION -> ApiError.InvalidTransition(message, httpStatus)
-            else -> ApiError.Unknown(code, message, httpStatus)
+            else -> ApiError.Unknown(code, message, httpStatus, fields)
         }
     }
 

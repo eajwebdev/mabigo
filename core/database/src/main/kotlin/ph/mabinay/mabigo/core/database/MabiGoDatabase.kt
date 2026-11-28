@@ -19,7 +19,7 @@ import javax.inject.Singleton
 
 @Database(
     entities = [QueuedLocationEntity::class, BarangayEntity::class, PlaceEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class MabiGoDatabase : RoomDatabase() {
