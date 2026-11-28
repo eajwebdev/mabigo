@@ -1,0 +1,39 @@
+<?php
+
+beforeEach(function () {
+    $this->withoutVite();
+});
+
+it('shows the MabiGo logo in the admin layout', function () {
+    $this->get('/admin')
+        ->assertOk()
+        ->assertSee('images/mabigo/mabigo-logo-horizontal-notag.svg', false)
+        ->assertSee('alt="MabiGo"', false)
+        ->assertSee('favicon.svg', false);
+});
+
+it('shows the EAJ credit footer linking to the Facebook page in a new tab', function () {
+    $html = $this->get('/admin')->assertOk()->getContent();
+
+    expect($html)
+        ->toContain('href="https://www.facebook.com/eajwebdev"')
+        ->toContain('target="_blank"')
+        ->toContain('rel="noopener"')
+        ->toContain('images/eaj/eaj-mark-on-light.png')
+        ->toContain('Powered by <span class="font-semibold">EAJ Web Development Services</span>');
+});
+
+it('shows the EAJ credit under the login card', function () {
+    $this->get('/admin/login')
+        ->assertOk()
+        ->assertSee('href="https://www.facebook.com/eajwebdev"', false)
+        ->assertSee('images/eaj/eaj-mark-on-dark.png', false);
+});
+
+it('takes the EAJ link from config', function () {
+    expect(config('mabigo.eaj_facebook_url'))->toBe('https://www.facebook.com/eajwebdev');
+});
+
+it('redirects the site root to the admin panel', function () {
+    $this->get('/')->assertRedirect('/admin');
+});
