@@ -43,9 +43,9 @@ import ph.mabinay.mabigo.core.designsystem.eaj.EajAboutCard
 import ph.mabinay.mabigo.core.designsystem.eaj.PoweredByEAJ
 import ph.mabinay.mabigo.core.designsystem.theme.MabiColors
 import ph.mabinay.mabigo.core.designsystem.theme.MabiGoTheme
-import ph.mabinay.mabigo.ui.common.ScreenHeader
-import ph.mabinay.mabigo.ui.common.dial
-import ph.mabinay.mabigo.ui.common.openUrl
+import ph.mabinay.mabigo.core.ui.ScreenHeader
+import ph.mabinay.mabigo.core.ui.dial
+import ph.mabinay.mabigo.core.ui.openUrl
 import javax.inject.Inject
 
 data class AboutUiState(

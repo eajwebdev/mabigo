@@ -1,4 +1,4 @@
-package ph.mabinay.mabigo.ui.common
+package ph.mabinay.mabigo.core.ui
 
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -30,7 +30,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import ph.mabinay.mabigo.R
 import ph.mabinay.mabigo.core.designsystem.R as DsR
 import ph.mabinay.mabigo.core.designsystem.component.MabiButton
 import ph.mabinay.mabigo.core.designsystem.component.MabiButtonStyle

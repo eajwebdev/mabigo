@@ -49,13 +49,13 @@ import ph.mabinay.mabigo.core.network.NetworkMonitor
 import ph.mabinay.mabigo.core.network.error.ApiError
 import ph.mabinay.mabigo.core.network.model.RideDto
 import ph.mabinay.mabigo.data.RideRepository
-import ph.mabinay.mabigo.ui.common.OfflineBanner
-import ph.mabinay.mabigo.ui.common.ScreenHeader
+import ph.mabinay.mabigo.core.ui.OfflineBanner
+import ph.mabinay.mabigo.core.ui.ScreenHeader
 import ph.mabinay.mabigo.ui.ride.sampleRide
-import ph.mabinay.mabigo.util.Dates
-import ph.mabinay.mabigo.util.Peso
-import ph.mabinay.mabigo.util.UiText
-import ph.mabinay.mabigo.util.toUiText
+import ph.mabinay.mabigo.core.model.format.Dates
+import ph.mabinay.mabigo.core.model.format.Peso
+import ph.mabinay.mabigo.core.ui.UiText
+import ph.mabinay.mabigo.core.ui.toUiText
 import javax.inject.Inject
 
 data class HistoryUiState(

@@ -15,9 +15,9 @@ import ph.mabinay.mabigo.core.network.NetworkMonitor
 import ph.mabinay.mabigo.core.network.error.ApiError
 import ph.mabinay.mabigo.core.network.error.ApiErrorCode
 import ph.mabinay.mabigo.data.GuestRepository
-import ph.mabinay.mabigo.util.PhPhone
-import ph.mabinay.mabigo.util.UiText
-import ph.mabinay.mabigo.util.toUiText
+import ph.mabinay.mabigo.core.model.format.PhPhone
+import ph.mabinay.mabigo.core.ui.UiText
+import ph.mabinay.mabigo.core.ui.toUiText
 import javax.inject.Inject
 
 data class WelcomeUiState(

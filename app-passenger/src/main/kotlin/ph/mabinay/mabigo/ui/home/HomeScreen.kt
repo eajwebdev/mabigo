@@ -1,5 +1,6 @@
 package ph.mabinay.mabigo.ui.home
 
+import ph.mabinay.mabigo.core.ui.R as UiR
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -71,8 +72,8 @@ import ph.mabinay.mabigo.core.model.DropOff
 import ph.mabinay.mabigo.core.model.GeoPoint
 import ph.mabinay.mabigo.core.model.VehicleType
 import ph.mabinay.mabigo.data.BookingDraft
-import ph.mabinay.mabigo.ui.common.BlockedNotice
-import ph.mabinay.mabigo.ui.common.OfflineBanner
+import ph.mabinay.mabigo.core.ui.BlockedNotice
+import ph.mabinay.mabigo.core.ui.OfflineBanner
 import com.google.android.gms.maps.CameraUpdateFactory
 
 @Composable
@@ -189,7 +190,7 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(stringResource(R.string.home_tap_map_dropoff), color = MabiColors.White, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                        TextButton(onClick = onCancelChoosingOnMap) { Text(stringResource(R.string.action_cancel), color = MabiColors.BrightPink) }
+                        TextButton(onClick = onCancelChoosingOnMap) { Text(stringResource(UiR.string.action_cancel), color = MabiColors.BrightPink) }
                     }
                 }
             }

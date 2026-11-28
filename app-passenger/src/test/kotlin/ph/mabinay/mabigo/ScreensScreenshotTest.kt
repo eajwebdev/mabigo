@@ -36,7 +36,7 @@ import ph.mabinay.mabigo.ui.ride.RideScreen
 import ph.mabinay.mabigo.ui.ride.RideUiState
 import ph.mabinay.mabigo.ui.welcome.WelcomeScreen
 import ph.mabinay.mabigo.ui.welcome.WelcomeUiState
-import ph.mabinay.mabigo.util.UiText
+import ph.mabinay.mabigo.core.ui.UiText
 
 /**
  * Renders the passenger screens (stateless, map replaced by a placeholder: Google Maps cannot run

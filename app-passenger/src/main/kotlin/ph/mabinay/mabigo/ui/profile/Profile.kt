@@ -1,5 +1,6 @@
 package ph.mabinay.mabigo.ui.profile
 
+import ph.mabinay.mabigo.core.ui.R as UiR
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -46,11 +47,11 @@ import ph.mabinay.mabigo.core.network.ApiResult
 import ph.mabinay.mabigo.core.network.NetworkMonitor
 import ph.mabinay.mabigo.core.network.error.ApiError
 import ph.mabinay.mabigo.data.GuestRepository
-import ph.mabinay.mabigo.ui.common.OfflineBanner
-import ph.mabinay.mabigo.ui.common.ScreenHeader
-import ph.mabinay.mabigo.util.PhPhone
-import ph.mabinay.mabigo.util.UiText
-import ph.mabinay.mabigo.util.toUiText
+import ph.mabinay.mabigo.core.ui.OfflineBanner
+import ph.mabinay.mabigo.core.ui.ScreenHeader
+import ph.mabinay.mabigo.core.model.format.PhPhone
+import ph.mabinay.mabigo.core.ui.UiText
+import ph.mabinay.mabigo.core.ui.toUiText
 import javax.inject.Inject
 
 data class ProfileUiState(
@@ -141,7 +142,7 @@ fun ProfileRoute(onBack: () -> Unit, onCleared: () -> Unit, viewModel: ProfileVi
             title = { Text(stringResource(R.string.profile_clear_title)) },
             text = { Text(stringResource(R.string.profile_clear_body)) },
             confirmButton = { TextButton(onClick = viewModel::clear) { Text(stringResource(R.string.profile_clear_confirm), color = MabiColors.Danger) } },
-            dismissButton = { TextButton(onClick = viewModel::dismissClear) { Text(stringResource(R.string.action_cancel)) } },
+            dismissButton = { TextButton(onClick = viewModel::dismissClear) { Text(stringResource(UiR.string.action_cancel)) } },
         )
     }
 }

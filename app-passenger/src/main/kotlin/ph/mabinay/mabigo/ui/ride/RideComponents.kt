@@ -1,5 +1,6 @@
 package ph.mabinay.mabigo.ui.ride
 
+import ph.mabinay.mabigo.core.ui.R as UiR
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -54,7 +55,8 @@ import ph.mabinay.mabigo.core.designsystem.component.MabiTextField
 import ph.mabinay.mabigo.core.designsystem.component.VerifiedBadge
 import ph.mabinay.mabigo.core.designsystem.theme.MabiColors
 import ph.mabinay.mabigo.core.network.model.DriverCardDto
-import ph.mabinay.mabigo.ui.common.dial
+import ph.mabinay.mabigo.core.ui.PersonAvatar
+import ph.mabinay.mabigo.core.ui.dial
 import ph.mabinay.mabigo.ui.home.labelRes
 
 /** Pulsing pink rings ("radar") shown over the map while searching for a driver. */
@@ -92,12 +94,7 @@ fun DriverCard(driver: DriverCardDto, modifier: Modifier = Modifier) {
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier.size(52.dp).background(MabiColors.DeepNavy, RoundedCornerShape(14.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(initials(driver.name), style = MaterialTheme.typography.titleMedium, color = MabiColors.White)
-        }
+        PersonAvatar(photoUrl = driver.photoUrl, name = driver.name)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(driver.name ?: stringResource(R.string.ride_driver_default), style = MaterialTheme.typography.titleMedium, color = MabiColors.Navy)
@@ -132,9 +129,6 @@ fun DriverCard(driver: DriverCardDto, modifier: Modifier = Modifier) {
         }
     }
 }
-
-internal fun initials(name: String?): String =
-    name.orEmpty().split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifBlank { "?" }
 
 /** 1-5 stars, each a 48 dp touch target. */
 @Composable
@@ -227,7 +221,7 @@ fun SosDialogs(state: SosState, onConfirm: () -> Unit, onDismiss: () -> Unit) {
                     Text(stringResource(if (state == SosState.Sending) R.string.sos_sending else R.string.sos_send), color = MabiColors.Danger)
                 }
             },
-            dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+            dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.action_cancel)) } },
         )
         is SosState.Sent -> AlertDialog(
             onDismissRequest = onDismiss,
@@ -239,7 +233,7 @@ fun SosDialogs(state: SosState, onConfirm: () -> Unit, onDismiss: () -> Unit) {
                     MabiButton(stringResource(R.string.sos_call_emergency, state.emergency), onClick = { dial(context, state.emergency) })
                 }
             },
-            confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_ok)) } },
+            confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.action_ok)) } },
         )
         is SosState.Failed -> AlertDialog(
             onDismissRequest = onDismiss,
@@ -250,7 +244,7 @@ fun SosDialogs(state: SosState, onConfirm: () -> Unit, onDismiss: () -> Unit) {
                     MabiButton(stringResource(R.string.sos_call_emergency, state.emergency), onClick = { dial(context, state.emergency) })
                 }
             },
-            confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_ok)) } },
+            confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.action_ok)) } },
         )
     }
 }

@@ -32,6 +32,7 @@ include(":core:database")
 include(":core:datastore")
 include(":core:designsystem")
 include(":core:map")
+include(":core:ui")
 
 // Baseline Profile generator (targets :app-passenger)
 include(":baselineprofile")

@@ -20,7 +20,7 @@ import ph.mabinay.mabigo.core.network.model.OtpRequestResponse
 import ph.mabinay.mabigo.core.network.model.PhoneRequest
 import ph.mabinay.mabigo.core.network.safeApiCall
 import ph.mabinay.mabigo.push.PushSupport
-import ph.mabinay.mabigo.util.PhPhone
+import ph.mabinay.mabigo.core.model.format.PhPhone
 import javax.inject.Inject
 import javax.inject.Singleton
 

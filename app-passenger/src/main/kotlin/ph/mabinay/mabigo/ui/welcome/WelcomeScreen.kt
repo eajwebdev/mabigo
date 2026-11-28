@@ -48,9 +48,9 @@ import ph.mabinay.mabigo.core.designsystem.component.MabiTextField
 import ph.mabinay.mabigo.core.designsystem.eaj.PoweredByEAJ
 import ph.mabinay.mabigo.core.designsystem.theme.MabiColors
 import ph.mabinay.mabigo.core.designsystem.theme.MabiGoTheme
-import ph.mabinay.mabigo.ui.common.BlockedNotice
-import ph.mabinay.mabigo.ui.common.OfflineBanner
-import ph.mabinay.mabigo.ui.common.openUrl
+import ph.mabinay.mabigo.core.ui.BlockedNotice
+import ph.mabinay.mabigo.core.ui.OfflineBanner
+import ph.mabinay.mabigo.core.ui.openUrl
 
 @Composable
 fun WelcomeRoute(

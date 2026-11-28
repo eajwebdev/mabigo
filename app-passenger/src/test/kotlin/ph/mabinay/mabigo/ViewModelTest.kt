@@ -32,7 +32,7 @@ import ph.mabinay.mabigo.ui.ride.RideStage
 import ph.mabinay.mabigo.ui.ride.RideViewModel
 import ph.mabinay.mabigo.ui.ride.SosState
 import ph.mabinay.mabigo.ui.welcome.WelcomeViewModel
-import ph.mabinay.mabigo.util.UiText
+import ph.mabinay.mabigo.core.ui.UiText
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {

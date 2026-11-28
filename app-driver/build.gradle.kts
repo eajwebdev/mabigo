@@ -15,8 +15,8 @@ android {
 
     defaultConfig {
         applicationId = "ph.mabinay.mabigo.driver"
-        versionCode = 1
-        versionName = "0.6.0"
+        versionCode = 2
+        versionName = "0.8.0"
     }
 }
 
@@ -29,6 +29,7 @@ dependencies {
     implementation(projects.core.map)
     implementation(projects.core.database)
     implementation(projects.core.datastore)
+    implementation(projects.core.ui)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
@@ -40,9 +41,22 @@ dependencies {
     implementation(libs.androidx.profileinstaller)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.play.services)
+    implementation(libs.coil.compose)
+    implementation(libs.androidx.work.runtime)
+    implementation(libs.androidx.hilt.work)
+    ksp(libs.androidx.hilt.compiler)
+    implementation(libs.play.services.auth.api.phone)
+    implementation(libs.androidx.exifinterface)
+    implementation(libs.retrofit)
+    implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.room.runtime)
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
+
+    testImplementation(libs.androidx.work.testing)
+    testImplementation(libs.retrofit.kotlinx.serialization)
+    testImplementation(libs.turbine)
 
     // Robolectric + Compose UI tests + Roborazzi screenshots (JVM, no emulator needed)
     testImplementation(libs.robolectric)

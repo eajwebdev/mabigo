@@ -1,5 +1,6 @@
 package ph.mabinay.mabigo.ui.home
 
+import ph.mabinay.mabigo.core.ui.R as UiR
 import androidx.activity.result.IntentSenderRequest
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -38,9 +39,9 @@ import ph.mabinay.mabigo.data.GuestRepository
 import ph.mabinay.mabigo.data.LocationAccess
 import ph.mabinay.mabigo.data.RideRepository
 import ph.mabinay.mabigo.util.BookingFailure
-import ph.mabinay.mabigo.util.Peso
-import ph.mabinay.mabigo.util.PhPhone
-import ph.mabinay.mabigo.util.UiText
+import ph.mabinay.mabigo.core.model.format.Peso
+import ph.mabinay.mabigo.core.model.format.PhPhone
+import ph.mabinay.mabigo.core.ui.UiText
 import javax.inject.Inject
 
 data class HomeUiState(
@@ -260,10 +261,10 @@ class HomeViewModel @Inject constructor(
             BookingFailure.ActiveRideExists -> {
                 val active = (rides.activeRide() as? ApiResult.Success)?.data
                 if (active != null) _events.send(HomeEvent.OpenRide(active.id))
-                else _uiState.update { it.copy(message = UiText.Res(R.string.error_active_ride)) }
+                else _uiState.update { it.copy(message = UiText.Res(UiR.string.error_active_ride)) }
             }
             is BookingFailure.TooManyPassengers -> _uiState.update { it.copy(passengerError = failure.message) }
-            BookingFailure.NoInternet -> _uiState.update { it.copy(message = UiText.Res(R.string.error_no_internet)) }
+            BookingFailure.NoInternet -> _uiState.update { it.copy(message = UiText.Res(UiR.string.error_no_internet)) }
             is BookingFailure.Other -> _uiState.update { it.copy(message = failure.message) }
         }
     }

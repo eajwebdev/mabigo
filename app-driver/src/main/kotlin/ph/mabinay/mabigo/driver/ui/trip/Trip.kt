@@ -1,0 +1,322 @@
+package ph.mabinay.mabigo.driver.ui.trip
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.google.android.gms.maps.CameraUpdateFactory
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import ph.mabinay.mabigo.core.designsystem.R as DsR
+import ph.mabinay.mabigo.core.designsystem.component.MabiButton
+import ph.mabinay.mabigo.core.designsystem.component.MabiButtonStyle
+import ph.mabinay.mabigo.core.designsystem.component.StatusChip
+import ph.mabinay.mabigo.core.designsystem.component.StatusTone
+import ph.mabinay.mabigo.core.designsystem.theme.MabiColors
+import ph.mabinay.mabigo.core.designsystem.theme.MabiGoTheme
+import ph.mabinay.mabigo.core.location.LocationClient
+import ph.mabinay.mabigo.core.map.MabiGoMap
+import ph.mabinay.mabigo.core.map.MabiGoMapDefaults
+import ph.mabinay.mabigo.core.map.rememberMabiGoCameraState
+import ph.mabinay.mabigo.core.map.toLatLng
+import ph.mabinay.mabigo.core.model.GeoPoint
+import ph.mabinay.mabigo.core.model.RideStatus
+import ph.mabinay.mabigo.core.model.format.Peso
+import ph.mabinay.mabigo.core.model.format.PhPhone
+import ph.mabinay.mabigo.core.network.ApiResult
+import ph.mabinay.mabigo.core.network.model.PassengerDto
+import ph.mabinay.mabigo.core.network.model.RideDto
+import ph.mabinay.mabigo.core.network.model.RidePointDto
+import ph.mabinay.mabigo.core.realtime.ride.RideTracker
+import ph.mabinay.mabigo.core.realtime.ride.RideUpdate
+import ph.mabinay.mabigo.core.ui.UiText
+import ph.mabinay.mabigo.core.ui.dial
+import ph.mabinay.mabigo.core.ui.toUiText
+import ph.mabinay.mabigo.driver.R
+import ph.mabinay.mabigo.driver.data.DriverRides
+import ph.mabinay.mabigo.driver.data.TripStep
+import ph.mabinay.mabigo.driver.domain.TripRules
+import ph.mabinay.mabigo.driver.ui.offer.Clock
+import javax.inject.Inject
+
+data class TripUiState(
+    val ride: RideDto? = null,
+    val me: GeoPoint? = null,
+    val now: Long = 0,
+    val busy: Boolean = false,
+    val message: UiText? = null,
+    val sosMessage: String? = null,
+    val finished: Boolean = false,
+)
+
+/** Trip (prompt 08 screen 6). Passenger cancellations arrive over private-ride.{id} (or polling). */
+@HiltViewModel
+class TripViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
+    private val rides: DriverRides,
+    private val tracker: RideTracker,
+    private val location: LocationClient,
+) : ViewModel() {
+    internal var clock: Clock = Clock { System.currentTimeMillis() }
+    private val rideId: Long = checkNotNull(savedStateHandle.get<Long>(ARG_RIDE_ID))
+    private val _uiState = MutableStateFlow(TripUiState(now = System.currentTimeMillis()))
+    val uiState: StateFlow<TripUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            tracker.track(rideId).collect { u ->
+                when (u) {
+                    is RideUpdate.Snapshot -> _uiState.update { it.copy(ride = u.ride) }
+                    is RideUpdate.StatusChanged -> (rides.ride(rideId) as? ApiResult.Success)?.data?.let { r -> _uiState.update { it.copy(ride = r) } }
+                    else -> Unit
+                }
+            }
+        }
+        viewModelScope.launch { location.locationUpdates(5_000, 5f).catch { }.collect { f -> _uiState.update { it.copy(me = f.point) } } }
+        viewModelScope.launch {
+            while (isActive) {
+                _uiState.update { it.copy(now = clock.now()) }
+                delay(1_000)
+            }
+        }
+    }
+
+    fun step(step: TripStep) = act { rides.step(rideId, step) }
+
+    fun cancel(reason: String) = act { rides.cancel(rideId, reason) }
+
+    private fun act(call: suspend () -> ApiResult<RideDto>) {
+        if (_uiState.value.busy) return
+        _uiState.update { it.copy(busy = true, message = null) }
+        viewModelScope.launch {
+            when (val r = call()) {
+                is ApiResult.Success -> _uiState.update { it.copy(busy = false, ride = r.data) }
+                is ApiResult.Failure -> _uiState.update { it.copy(busy = false, message = r.error.toUiText()) }
+            }
+        }
+    }
+
+    fun sos() {
+        val at = _uiState.value.me ?: _uiState.value.ride?.pickup?.point ?: return
+        viewModelScope.launch {
+            when (val r = rides.sos(rideId, at)) {
+                is ApiResult.Success -> _uiState.update { it.copy(sosMessage = r.data.message ?: "SOS sent") }
+                is ApiResult.Failure -> _uiState.update { it.copy(message = r.error.toUiText()) }
+            }
+        }
+    }
+
+    fun dismissSos() = _uiState.update { it.copy(sosMessage = null) }
+
+    fun finish() = _uiState.update { it.copy(finished = true) }
+
+    companion object {
+        const val ARG_RIDE_ID = "rideId"
+    }
+}
+
+/** Google Maps turn-by-turn (two-wheeler mode), falling back to any map app. */
+fun navigateTo(context: Context, p: GeoPoint) {
+    val nav = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=${p.latitude},${p.longitude}&mode=l")).setPackage("com.google.android.apps.maps")
+    val geo = Intent(Intent.ACTION_VIEW, Uri.parse("geo:${p.latitude},${p.longitude}?q=${p.latitude},${p.longitude}"))
+    runCatching { context.startActivity(nav.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        .recoverCatching { context.startActivity(geo.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+}
+
+@Composable
+fun TripRoute(onDone: () -> Unit, viewModel: TripViewModel = hiltViewModel()) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val camera = rememberMabiGoCameraState()
+    var cancelDialog by remember { mutableStateOf(false) }
+    var sosConfirm by remember { mutableStateOf(false) }
+    LaunchedEffect(state.finished) { if (state.finished) onDone() }
+    val focus = state.me ?: state.ride?.pickup?.point
+    LaunchedEffect(focus) { focus?.let { camera.animate(CameraUpdateFactory.newLatLngZoom(it.toLatLng(), MabiGoMapDefaults.STREET_ZOOM - 1), 800) } }
+    TripScreen(
+        state = state,
+        onNavigate = { p -> navigateTo(context, p) },
+        onCall = { state.ride?.passenger?.phone?.let { dial(context, it) } },
+        onStep = viewModel::step,
+        onCancel = { cancelDialog = true },
+        onSos = { sosConfirm = true },
+        onDone = viewModel::finish,
+        map = { m ->
+            val ride = state.ride
+            val target = if (ride?.status == RideStatus.OnTrip) ride.dropoff.point else ride?.pickup?.point
+            MabiGoMap(m, camera, userLocation = state.me, pickup = ride?.pickup?.point?.takeIf { ride.status != RideStatus.OnTrip },
+                dropOff = ride?.dropoff?.point, route = listOfNotNull(state.me, target))
+        },
+    )
+    if (cancelDialog) DriverCancelDialog(onConfirm = { cancelDialog = false; viewModel.cancel(it) }, onDismiss = { cancelDialog = false })
+    if (sosConfirm) {
+        AlertDialog(
+            onDismissRequest = { sosConfirm = false },
+            title = { Text(stringResource(R.string.trip_sos_title)) },
+            text = { Text(stringResource(R.string.trip_sos_body)) },
+            confirmButton = { TextButton(onClick = { sosConfirm = false; viewModel.sos() }) { Text(stringResource(R.string.trip_sos_send), color = MabiColors.Danger) } },
+            dismissButton = { TextButton(onClick = { sosConfirm = false }) { Text(stringResource(ph.mabinay.mabigo.core.ui.R.string.action_cancel)) } },
+        )
+    }
+    state.sosMessage?.let { msg ->
+        AlertDialog(onDismissRequest = viewModel::dismissSos, text = { Text(msg) }, confirmButton = {
+            TextButton(onClick = { viewModel.dismissSos(); dial(context, "911") }) { Text(stringResource(R.string.trip_call_911)) }
+        }, dismissButton = { TextButton(onClick = viewModel::dismissSos) { Text(stringResource(ph.mabinay.mabigo.core.ui.R.string.action_ok)) } })
+    }
+}
+
+@Composable
+fun TripScreen(
+    state: TripUiState,
+    onNavigate: (GeoPoint) -> Unit,
+    onCall: () -> Unit,
+    onStep: (TripStep) -> Unit,
+    onCancel: () -> Unit,
+    onSos: () -> Unit,
+    onDone: () -> Unit,
+    map: @Composable (Modifier) -> Unit,
+) {
+    val ride = state.ride
+    Column(Modifier.fillMaxSize().background(MabiColors.Background)) {
+        Box(Modifier.fillMaxWidth().weight(0.42f)) {
+            map(Modifier.fillMaxSize())
+            Row(Modifier.fillMaxWidth().statusBarsPadding().padding(10.dp).background(MabiColors.Navy, RoundedCornerShape(16.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(ride?.code ?: stringResource(R.string.trip_title), style = MaterialTheme.typography.titleMedium, color = MabiColors.White, modifier = Modifier.weight(1f))
+                ride?.let { StatusChip(it.statusLabel ?: it.status.name, StatusTone.Brand) }
+            }
+        }
+        if (ride == null) {
+            Box(Modifier.fillMaxWidth().weight(0.58f), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = MabiColors.Pink) }
+            return@Column
+        }
+        val a = TripRules.actions(ride, state.now)
+        Column(Modifier.fillMaxWidth().weight(0.58f).verticalScroll(rememberScrollState()).padding(16.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            state.message?.let { Text(it.asString(), color = MabiColors.Danger, modifier = Modifier.fillMaxWidth().background(MabiColors.DangerTint, RoundedCornerShape(12.dp)).padding(12.dp)) }
+            PassengerCard(ride)
+            when (ride.status) {
+                RideStatus.Completed, RideStatus.Cancelled, RideStatus.NoShow, RideStatus.Expired -> {
+                    Text(stringResource(when (ride.status) { RideStatus.Completed -> R.string.trip_done_completed; RideStatus.NoShow -> R.string.trip_done_no_show; else -> R.string.trip_done_cancelled }),
+                        style = MaterialTheme.typography.titleLarge, color = MabiColors.Navy)
+                    ride.fareEstimate?.takeIf { ride.status == RideStatus.Completed }?.let { Text(stringResource(R.string.trip_collect_cash, Peso.format(it)), style = MaterialTheme.typography.headlineSmall, color = MabiColors.SuccessText) }
+                    MabiButton(stringResource(R.string.trip_back_home), onClick = onDone, modifier = Modifier.fillMaxWidth())
+                    return@Column
+                }
+                else -> Unit
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MabiButton(stringResource(if (a.navigateToPickup) R.string.trip_nav_pickup else R.string.trip_nav_dropoff),
+                    onClick = { onNavigate(if (a.navigateToPickup) ride.pickup.point else ride.dropoff.point) },
+                    style = MabiButtonStyle.Dark, leadingIcon = DsR.drawable.ic_mabi_map, modifier = Modifier.weight(1f))
+                MabiButton(stringResource(R.string.trip_call), onClick = onCall, enabled = ride.passenger?.phone != null, style = MabiButtonStyle.Ghost, leadingIcon = DsR.drawable.ic_mabi_call, modifier = Modifier.weight(1f))
+            }
+            if (a.canArrive) MabiButton(stringResource(R.string.trip_arrived), onClick = { onStep(TripStep.Arrived) }, loading = state.busy, modifier = Modifier.fillMaxWidth())
+            if (a.canStart) MabiButton(stringResource(R.string.trip_start), onClick = { onStep(TripStep.Start) }, loading = state.busy, modifier = Modifier.fillMaxWidth())
+            if (a.canComplete) MabiButton(stringResource(R.string.trip_complete), onClick = { onStep(TripStep.Complete) }, loading = state.busy, modifier = Modifier.fillMaxWidth())
+            if (a.noShowVisible) {
+                MabiButton(
+                    if (a.noShowEnabled) stringResource(R.string.trip_no_show) else stringResource(R.string.trip_no_show_in, (a.noShowInSeconds ?: 0) / 60, (a.noShowInSeconds ?: 0) % 60),
+                    onClick = { onStep(TripStep.NoShow) }, enabled = a.noShowEnabled, style = MabiButtonStyle.Ghost, modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            MabiButton(stringResource(R.string.trip_sos), onClick = onSos, leadingIcon = DsR.drawable.ic_mabi_error, modifier = Modifier.fillMaxWidth())
+            if (a.canCancel) MabiButton(stringResource(R.string.trip_cancel), onClick = onCancel, style = MabiButtonStyle.Ghost, modifier = Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+private fun PassengerCard(ride: RideDto) {
+    Column(Modifier.fillMaxWidth().background(MabiColors.White, RoundedCornerShape(18.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(ride.passenger?.name ?: stringResource(R.string.trip_passenger), style = MaterialTheme.typography.titleMedium, color = MabiColors.Navy)
+        ride.passenger?.phone?.let { Text(PhPhone.display(it), style = MaterialTheme.typography.bodyMedium, color = MabiColors.Slate) }
+        Text(stringResource(R.string.trip_pickup_line, ride.pickup.address ?: "", ride.pickup.details ?: ""), style = MaterialTheme.typography.bodyMedium, color = MabiColors.Ink)
+        Text(stringResource(R.string.trip_dropoff_line, ride.dropoff.label ?: ride.dropoff.details ?: ""), style = MaterialTheme.typography.bodyMedium, color = MabiColors.Ink)
+        Text(stringResource(R.string.offer_passengers, ride.passengerCount), style = MaterialTheme.typography.bodySmall, color = MabiColors.Slate)
+        ride.note?.let { Text(stringResource(R.string.offer_note, it), style = MaterialTheme.typography.bodySmall, color = MabiColors.Ink) }
+    }
+}
+
+@Composable
+private fun DriverCancelDialog(onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+    val reasons = listOf(
+        stringResource(R.string.trip_cancel_reason_vehicle),
+        stringResource(R.string.trip_cancel_reason_unreachable),
+        stringResource(R.string.trip_cancel_reason_too_far),
+        stringResource(R.string.trip_cancel_reason_other),
+    )
+    var selected by remember { mutableStateOf(reasons.first()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.trip_cancel_title)) },
+        text = {
+            Column {
+                reasons.forEach { r ->
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(r == selected, role = Role.RadioButton) { selected = r }, verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(r == selected, null)
+                        Text(r, modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { onConfirm(selected) }) { Text(stringResource(R.string.trip_cancel), color = MabiColors.Danger) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.trip_keep)) } },
+    )
+}
+
+@Preview(widthDp = 360, heightDp = 760)
+@Composable
+private fun TripPreview() {
+    MabiGoTheme {
+        TripScreen(
+            TripUiState(ride = RideDto(7, "MBG-7", RideStatus.Arrived, pickup = RidePointDto(9.73, 122.92, address = "Poblacion", details = "Chapel"),
+                dropoff = RidePointDto(9.74, 122.93, label = "Market"), passenger = PassengerDto("Juan Dela Cruz", "+639171234567"),
+                arrivedAt = "2026-11-28T10:00:00+08:00", noShowAllowedAt = "2026-11-28T10:05:00+08:00"), now = 0),
+            {}, {}, {}, {}, {}, {}, map = { Box(it.background(MabiColors.Line)) },
+        )
+    }
+}

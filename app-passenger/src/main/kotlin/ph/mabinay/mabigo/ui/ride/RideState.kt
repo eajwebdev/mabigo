@@ -6,9 +6,9 @@ import ph.mabinay.mabigo.core.network.error.ApiError
 import ph.mabinay.mabigo.core.network.model.DriverCardDto
 import ph.mabinay.mabigo.core.network.model.RideDto
 import ph.mabinay.mabigo.core.realtime.ride.RideUpdate
-import ph.mabinay.mabigo.util.Dates
-import ph.mabinay.mabigo.util.UiText
-import ph.mabinay.mabigo.util.toUiText
+import ph.mabinay.mabigo.core.model.format.Dates
+import ph.mabinay.mabigo.core.ui.UiText
+import ph.mabinay.mabigo.core.ui.toUiText
 
 /** Which passenger screen is showing (prompt 07 screens 3-6 + endings). */
 enum class RideStage {

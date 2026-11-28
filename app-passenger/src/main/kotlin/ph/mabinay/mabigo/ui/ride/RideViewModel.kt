@@ -24,8 +24,8 @@ import ph.mabinay.mabigo.core.realtime.ride.RideTracker
 import ph.mabinay.mabigo.data.BookingDraftStore
 import ph.mabinay.mabigo.data.LocationAccess
 import ph.mabinay.mabigo.data.RideRepository
-import ph.mabinay.mabigo.util.UiText
-import ph.mabinay.mabigo.util.toUiText
+import ph.mabinay.mabigo.core.ui.UiText
+import ph.mabinay.mabigo.core.ui.toUiText
 import javax.inject.Inject
 
 /** Clock seam so tests control "now". */

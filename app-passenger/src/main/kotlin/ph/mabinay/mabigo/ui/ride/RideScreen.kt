@@ -1,5 +1,6 @@
 package ph.mabinay.mabigo.ui.ride
 
+import ph.mabinay.mabigo.core.ui.R as UiR
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -53,10 +54,10 @@ import ph.mabinay.mabigo.core.model.RideStatus
 import ph.mabinay.mabigo.core.network.model.DriverCardDto
 import ph.mabinay.mabigo.core.network.model.RideDto
 import ph.mabinay.mabigo.core.network.model.RidePointDto
-import ph.mabinay.mabigo.ui.common.OfflineBanner
-import ph.mabinay.mabigo.ui.common.dial
-import ph.mabinay.mabigo.ui.common.shareText
-import ph.mabinay.mabigo.util.Peso
+import ph.mabinay.mabigo.core.ui.OfflineBanner
+import ph.mabinay.mabigo.core.ui.dial
+import ph.mabinay.mabigo.core.ui.shareText
+import ph.mabinay.mabigo.core.model.format.Peso
 
 @Composable
 fun RideRoute(
@@ -144,7 +145,7 @@ fun RideScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(onClick = onBack) {
-                        Icon(painterResource(DsR.drawable.ic_mabi_arrow_back), stringResource(R.string.action_back), tint = MabiColors.White)
+                        Icon(painterResource(DsR.drawable.ic_mabi_arrow_back), stringResource(UiR.string.action_back), tint = MabiColors.White)
                     }
                     Text(
                         state.ride?.code?.let { stringResource(R.string.ride_code, it) } ?: stringResource(R.string.ride_title),

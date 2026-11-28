@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shared by both apps: common actions, API error texts, blocked notice. -->
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_ok">OK</string>
+    <string name="error_no_internet">No internet connection. Check your data or Wi-Fi and try again.</string>
+    <string name="error_timeout">The MabiGo server is taking too long. Please try again.</string>
+    <string name="error_server">The MabiGo server had a problem. Please try again in a moment.</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="error_session">Your session expired. Please try again.</string>
+    <string name="error_too_many_requests">Too many tries. Please wait a minute.</string>
+    <string name="error_blocked">This phone cannot book rides right now. Please contact the LGU of Mabinay.</string>
+    <string name="error_active_ride">You already have an active booking.</string>
+    <string name="error_too_many_bookings">Too many booking attempts. Please wait a few minutes and try again.</string>
+    <string name="error_outside_area">MabiGo is only available inside Mabinay for now. Move the pickup pin inside Mabinay.</string>
+    <string name="blocked_title">Booking is blocked</string>
+    <string name="blocked_call_lgu">Call the LGU (%1$s)</string>
+    <string name="error_not_approved">Your account is not approved yet.</string>
+    <string name="error_suspended">Your account is suspended.</string>
+    <string name="error_license_expired">Your driver\'s license has expired. Please upload your new license.</string>
+</resources>

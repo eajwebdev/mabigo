@@ -1,19 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  MabiGo Driver. INTERNET / ACCESS_NETWORK_STATE come from :core:network and
-  ACCESS_FINE/COARSE_LOCATION from :core:location (merged).
-  Prompt 08 merges starter/android/AndroidManifest-driver-snippet.xml: background location
-  (asked only on Android 10+ after an explanation), FOREGROUND_SERVICE(_LOCATION),
-  CAMERA, RECEIVE_BOOT_COMPLETED and the DriverLocationService.
+  MabiGo Driver. Permissions and the location foreground service follow
+  starter/android/AndroidManifest-driver-snippet.xml. INTERNET / ACCESS_NETWORK_STATE come from
+  :core:network and ACCESS_FINE/COARSE_LOCATION from :core:location (merged).
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Offer alerts (runtime permission on Android 13+), vibration for new offers. -->
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Location: fine + coarse (Android 12+ lets users pick approximate; app must ask for precise) -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
-    <!-- Let the app open facebook.com/eajwebdev, Google Maps navigation and the dialer on Android 11+. -->
+    <!-- Only requested at runtime on Android 10+ after an in-app explanation -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+
+    <!-- Foreground service (Android 9+) and its location type permission (Android 14+) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+
+    <!-- Notifications (runtime permission on Android 13+) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Offer alerts: vibrate + heads-up -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!-- Camera for license / selfie / vehicle photos -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
+    <!-- Resume pending location uploads after reboot (WorkManager) -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- Open the battery optimisation settings page from the guide screen -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- Let the app open facebook.com/eajwebdev, Google Maps navigation and the dialer on Android 11+ -->
     <queries>
         <intent>
             <action android:name="android.intent.action.VIEW" />
@@ -25,6 +47,9 @@
         </intent>
         <intent>
             <action android:name="android.intent.action.DIAL" />
+        </intent>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
         </intent>
     </queries>
 
@@ -56,6 +81,51 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".tracking.DriverLocationService"
+            android:exported="false"
+            android:foregroundServiceType="location"
+            tools:targetApi="q" />
+
+        <service
+            android:name=".push.DriverMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name=".tracking.BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Camera photos are written to cache/photos and shared with the camera app. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <!-- WorkManager is initialised by the Application (HiltWorkerFactory). -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
     </application>
 
 </manifest>

@@ -15,6 +15,7 @@ Municipality of Mabinay, Negros Oriental. Built and donated by
 | `core/map` | `MabiGoMap`, `AnimatedDriverMarker`, muted map style |
 | `core/database` | Room: `queued_locations`, `barangays`, `places` |
 | `core/datastore` | DataStore: token, guest profile, settings |
+| `core/ui` | Shared UI glue: `UiText` + API error texts, screen header, blocked notice, dial/share, Coil `PersonAvatar` |
 | `core/designsystem` | Theme (Poppins, brand colours), components, logos, `PoweredByEAJ()`, `EajAboutCard()` |
 | `baselineprofile` | Startup Baseline Profile generator for `app-passenger` |
 | `build-logic` | Gradle convention plugins (`mabigo.android.application`, `...library`, `...hilt`, ...) |
@@ -155,7 +156,30 @@ rating). History, Profile (edit, clear data) and About. The active ride is resto
 `GET /rides/{id}` every 5 s and shows "Last updated X s ago" when the driver position is stale.
 FCM ride notifications work once `app-passenger/google-services.json` exists.
 
-## 6. Android 6 / older phones
+## 6. Driver app (prompt 08)
+
+SMS OTP login (SMS User Consent API fills the code; the API's `debug_code` is shown only in debug
+builds) -> 6-step registration wizard saved on the server after every step (resumable) -> photos
+(camera or gallery, guide frame, preview/retake, compressed to 1600 px JPEG 80, upload with progress
+and retry) -> Waiting for approval (timeline, reject reasons, "Re-upload" jumps to that photo, pull to
+refresh, refresh on `DriverStatusChanged`). Home is reachable only when approved (`ApprovalGate`).
+
+Going online: precise location -> notifications (13+) -> GPS dialog -> `POST /driver/online` -> starts
+`DriverLocationService` (foreground, type location, "MabiGo: You're online, location shared with the
+LGU" + Go Offline). Points go to Room `queued_locations` first; `LocationSender` posts batches (max 100,
+oldest first) every 5 s on a trip / 15 s idle with exponential backoff, and the API's `tracking` block
+switches GPS between 15 s/25 m and 4 s/10 m. `NOT_APPROVED` / `SUSPENDED` / `LICENSE_EXPIRED` stop
+tracking and show the matching screen. WorkManager flushes leftovers when the network returns or after
+a reboot. Offers arrive on `private-driver.{id}` (or FCM) as a full-screen card with sound, vibration,
+heads-up notification and a 20 s countdown. Background location is asked only on Android 10+ after
+an explanation; a battery-optimisation guide is shown once.
+
+`LiveDriverFlowTest` (opt-in) runs registration -> approval -> tracking -> offers (ALREADY_TAKEN for a
+second driver) -> 2-minute offline queue -> document rejection -> license expiry against the local API.
+It needs `MABIGO_E2E_API`, `MABIGO_REVERB_KEY`, `MABIGO_PHP`, `MABIGO_API_DIR` and `MABIGO_HELPER`
+(a scratch PHP script that calls `DriverApprovalService`; not part of either repo).
+
+## 7. Android 6 / older phones
 
 An `MabiGo_API23` AVD (Android 6.0, google_apis x86) can be created from
 `system-images/android-23/google_apis/x86`. The Android emulator needs hardware acceleration on
@@ -168,7 +192,7 @@ Windows (enable **Windows Hypervisor Platform** or install the Android Emulator 
   DRIVER badge) from API 26; themed monochrome icon from API 33.
 - Production TLS: use a certificate chain trusted by Android 6/7 (not Let's Encrypt only). See the project brief.
 
-## 7. EAJ credit
+## 8. EAJ credit
 
 `PoweredByEAJ()` (footer) and `EajAboutCard()` (About screen) are in
 `core/designsystem/.../eaj/PoweredByEAJ.kt`. Tapping the EAJ logo or name always opens

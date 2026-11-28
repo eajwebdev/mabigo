@@ -1,76 +1,196 @@
 package ph.mabinay.mabigo.driver.ui.home
 
-import android.content.Context
+import androidx.activity.result.IntentSenderRequest
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import ph.mabinay.mabigo.driver.BuildConfig
-import ph.mabinay.mabigo.core.model.MabiGoEnvironment
+import ph.mabinay.mabigo.core.datastore.SettingsStore
+import ph.mabinay.mabigo.core.location.GpsCheckResult
+import ph.mabinay.mabigo.core.location.LocationAccuracy
+import ph.mabinay.mabigo.core.location.LocationClient
+import ph.mabinay.mabigo.core.location.LocationPermissionStatus
 import ph.mabinay.mabigo.core.network.ApiResult
-import ph.mabinay.mabigo.core.network.HealthRepository
 import ph.mabinay.mabigo.core.network.NetworkMonitor
-import ph.mabinay.mabigo.driver.push.PushSupport
+import ph.mabinay.mabigo.core.ui.UiText
+import ph.mabinay.mabigo.core.ui.toUiText
+import ph.mabinay.mabigo.driver.R
+import ph.mabinay.mabigo.driver.data.Availability
+import ph.mabinay.mabigo.driver.data.DeviceAccess
+import ph.mabinay.mabigo.driver.data.DriverAccount
+import ph.mabinay.mabigo.driver.data.DriverRides
+import ph.mabinay.mabigo.driver.data.DriverSelfDto
+import ph.mabinay.mabigo.driver.data.StatsDto
+import ph.mabinay.mabigo.driver.domain.ApprovalGate
+import ph.mabinay.mabigo.driver.domain.GateDestination
+import ph.mabinay.mabigo.driver.domain.LicenseBanner
+import ph.mabinay.mabigo.driver.domain.licenseBanner
+import ph.mabinay.mabigo.driver.tracking.OnlineModeStore
+import ph.mabinay.mabigo.driver.tracking.TrackingStateStore
+import ph.mabinay.mabigo.driver.tracking.stopReason
 import javax.inject.Inject
 
-sealed interface ApiStatus {
-    data object Checking : ApiStatus
-    data object Ok : ApiStatus
-    data class Error(val code: String) : ApiStatus
-}
-
 data class HomeUiState(
-    val versionName: String,
-    val apiBaseUrl: String,
+    val self: DriverSelfDto? = null,
+    val stats: StatsDto? = null,
+    val online: Boolean = false,
+    val switching: Boolean = false,
+    val message: UiText? = null,
     val isOnline: Boolean = true,
-    val apiStatus: ApiStatus = ApiStatus.Checking,
-    val pushConfigured: Boolean = false,
-    val showDevTools: Boolean = BuildConfig.DEBUG,
+    val gpsEnabled: Boolean = true,
+    val licenseBanner: LicenseBanner = LicenseBanner.None,
+    val licenseDaysLeft: Int? = null,
+    val queued: Int = 0,
+    val showBackgroundLocationCard: Boolean = false,
 )
 
-/** Foundation-phase home: connectivity + API health + entry points to the debug tools. */
+sealed interface HomeEvent {
+    data object RequestLocationPermission : HomeEvent
+    data object RequestNotificationPermission : HomeEvent
+    data class ResolveGps(val request: IntentSenderRequest) : HomeEvent
+    data object StartService : HomeEvent
+    data object StopService : HomeEvent
+    data object ShowBatteryGuide : HomeEvent
+    data class Gate(val destination: GateDestination) : HomeEvent
+    data class OpenTrip(val rideId: Long) : HomeEvent
+}
+
+/** Approved driver's Home (prompt 08 screen 4). Anyone else is sent back through the gate. */
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    @ApplicationContext context: Context,
-    env: MabiGoEnvironment,
-    private val networkMonitor: NetworkMonitor,
-    private val healthRepository: HealthRepository,
+    private val account: DriverAccount,
+    private val availability: Availability,
+    private val rides: DriverRides,
+    private val location: LocationClient,
+    private val device: DeviceAccess,
+    private val tracking: TrackingStateStore,
+    private val onlineMode: OnlineModeStore,
+    private val settings: SettingsStore,
+    networkMonitor: NetworkMonitor,
 ) : ViewModel() {
-
-    private val _uiState = MutableStateFlow(
-        HomeUiState(
-            versionName = env.versionName,
-            apiBaseUrl = env.apiBaseUrl,
-            pushConfigured = PushSupport.isConfigured(context),
-        ),
-    )
+    private val _uiState = MutableStateFlow(HomeUiState(self = account.self.value))
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
+    private val _events = Channel<HomeEvent>(Channel.BUFFERED)
+    val events: Flow<HomeEvent> = _events.receiveAsFlow()
 
     init {
+        viewModelScope.launch { networkMonitor.isOnline.collect { on -> _uiState.update { it.copy(isOnline = on) } } }
+        viewModelScope.launch { device.gpsEnabled.collect { on -> _uiState.update { it.copy(gpsEnabled = on) } } }
         viewModelScope.launch {
-            networkMonitor.isOnline.collect { online -> _uiState.update { it.copy(isOnline = online) } }
+            tracking.state.collect { t ->
+                _uiState.update { it.copy(online = t.running, queued = t.queued, switching = if (it.online != t.running) false else it.switching) }
+                // Heartbeat said NOT_APPROVED / SUSPENDED / LICENSE_EXPIRED: show the matching screen.
+                if (t.stopReason != null) {
+                    tracking.update { it.copy(stopReason = null) }
+                    refresh()
+                }
+            }
         }
-        viewModelScope.launch {
-            // Re-check the API when the connection comes back.
-            networkMonitor.isOnline.drop(1).collect { online -> if (online) checkApi() }
-        }
-        checkApi()
+        refresh()
     }
 
-    fun checkApi() {
-        _uiState.update { it.copy(apiStatus = ApiStatus.Checking) }
+    fun refresh() {
         viewModelScope.launch {
-            val status = when (val r = healthRepository.check()) {
-                is ApiResult.Success -> if (r.data.status == "ok") ApiStatus.Ok else ApiStatus.Error(r.data.status)
-                is ApiResult.Failure -> ApiStatus.Error(r.error.code)
+            when (val r = account.refresh()) {
+                is ApiResult.Success -> {
+                    val dest = ApprovalGate.destination(true, r.data)
+                    if (dest != GateDestination.Home) {
+                        if (tracking.state.value.running) _events.send(HomeEvent.StopService)
+                        _events.send(HomeEvent.Gate(dest))
+                        return@launch
+                    }
+                    val days = r.data.license.daysUntilExpiry
+                    _uiState.update {
+                        it.copy(
+                            self = r.data, licenseBanner = licenseBanner(days), licenseDaysLeft = days,
+                            showBackgroundLocationCard = device.needsBackgroundLocation() && !device.hasBackgroundLocation(),
+                        )
+                    }
+                    reconcileOnlineMode()
+                    (rides.activeRide() as? ApiResult.Success)?.data?.let { _events.send(HomeEvent.OpenTrip(it.id)) }
+                    (account.stats() as? ApiResult.Success)?.data?.let { s -> _uiState.update { it.copy(stats = s) } }
+                }
+                is ApiResult.Failure -> {
+                    if (r.error is ph.mabinay.mabigo.core.network.error.ApiError.Unauthenticated) _events.send(HomeEvent.Gate(GateDestination.Login))
+                    else _uiState.update { it.copy(message = r.error.toUiText()) }
+                }
             }
-            _uiState.update { it.copy(apiStatus = status) }
         }
     }
+
+    /** Online mode survives restarts, but the service only starts from a tap: tidy up if it is gone. */
+    private suspend fun reconcileOnlineMode() {
+        if (onlineMode.current() && !tracking.state.value.running) {
+            onlineMode.set(false)
+            availability.goOffline()
+        }
+    }
+
+    fun toggleOnline() {
+        if (_uiState.value.switching) return
+        if (_uiState.value.online) {
+            _uiState.update { it.copy(switching = true) }
+            viewModelScope.launch { _events.send(HomeEvent.StopService) }
+            return
+        }
+        _uiState.update { it.copy(switching = true, message = null) }
+        viewModelScope.launch {
+            if (device.locationPermission() != LocationPermissionStatus.Precise) _events.send(HomeEvent.RequestLocationPermission)
+            else _events.send(HomeEvent.RequestNotificationPermission)
+        }
+    }
+
+    fun onPermission(status: LocationPermissionStatus) {
+        if (!_uiState.value.switching) return
+        if (status != LocationPermissionStatus.Precise) {
+            _uiState.update { it.copy(switching = false, message = UiText.Res(R.string.home_need_precise_location)) }
+            return
+        }
+        viewModelScope.launch { _events.send(HomeEvent.RequestNotificationPermission) }
+    }
+
+    fun onNotificationsAnswered() {
+        if (!_uiState.value.switching) return
+        viewModelScope.launch {
+            when (val g = device.checkGps()) {
+                is GpsCheckResult.Resolvable -> _events.send(HomeEvent.ResolveGps(g.request))
+                GpsCheckResult.Enabled -> goOnline()
+                GpsCheckResult.Unavailable -> _uiState.update { it.copy(switching = false, message = UiText.Res(R.string.home_need_gps)) }
+            }
+        }
+    }
+
+    fun onGpsResult(enabled: Boolean) {
+        if (!_uiState.value.switching) return
+        if (enabled) viewModelScope.launch { goOnline() } else _uiState.update { it.copy(switching = false, message = UiText.Res(R.string.home_need_gps)) }
+    }
+
+    fun onTurnOnGps() {
+        viewModelScope.launch { (device.checkGps() as? GpsCheckResult.Resolvable)?.let { _events.send(HomeEvent.ResolveGps(it.request)) } }
+    }
+
+    private suspend fun goOnline() {
+        val fix = runCatching { location.currentLocation(LocationAccuracy.High, 8_000) }.getOrNull()
+        when (val r = availability.goOnline(fix)) {
+            is ApiResult.Success -> {
+                onlineMode.set(true)
+                _events.send(HomeEvent.StartService)
+                if (!settings.settings.first().batteryGuideShown) _events.send(HomeEvent.ShowBatteryGuide)
+            }
+            is ApiResult.Failure -> {
+                _uiState.update { it.copy(switching = false, message = r.error.toUiText()) }
+                if (r.error.stopReason() != null) refresh()
+            }
+        }
+    }
+
+    fun onBackgroundAnswered() = _uiState.update { it.copy(showBackgroundLocationCard = device.needsBackgroundLocation() && !device.hasBackgroundLocation()) }
 }

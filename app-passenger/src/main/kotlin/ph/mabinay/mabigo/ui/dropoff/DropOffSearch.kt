@@ -62,10 +62,10 @@ import ph.mabinay.mabigo.core.model.Place
 import ph.mabinay.mabigo.core.network.ApiResult
 import ph.mabinay.mabigo.core.network.NetworkMonitor
 import ph.mabinay.mabigo.data.BookingDraftStore
-import ph.mabinay.mabigo.ui.common.OfflineBanner
-import ph.mabinay.mabigo.ui.common.ScreenHeader
-import ph.mabinay.mabigo.util.UiText
-import ph.mabinay.mabigo.util.toUiText
+import ph.mabinay.mabigo.core.ui.OfflineBanner
+import ph.mabinay.mabigo.core.ui.ScreenHeader
+import ph.mabinay.mabigo.core.ui.UiText
+import ph.mabinay.mabigo.core.ui.toUiText
 import javax.inject.Inject
 
 data class DropOffSearchUiState(

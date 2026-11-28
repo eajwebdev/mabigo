@@ -1,4 +1,4 @@
-package ph.mabinay.mabigo.util
+package ph.mabinay.mabigo.core.model.format
 
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols

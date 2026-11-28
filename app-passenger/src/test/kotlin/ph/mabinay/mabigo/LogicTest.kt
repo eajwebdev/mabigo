@@ -1,5 +1,6 @@
 package ph.mabinay.mabigo
 
+import ph.mabinay.mabigo.core.ui.R as UiR
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -16,48 +17,9 @@ import ph.mabinay.mabigo.ui.ride.RideReducer
 import ph.mabinay.mabigo.ui.ride.RideStage
 import ph.mabinay.mabigo.ui.ride.RideUiState
 import ph.mabinay.mabigo.util.BookingFailure
-import ph.mabinay.mabigo.util.Peso
-import ph.mabinay.mabigo.util.PhPhone
-import ph.mabinay.mabigo.util.UiText
-
-class PesoTest {
-    @Test
-    fun `peso amounts`() {
-        assertEquals("₱45", Peso.format(45.0))
-        assertEquals("₱45.50", Peso.format(45.5))
-        assertEquals("₱1,250", Peso.format(1250.0))
-        assertEquals("₱0", Peso.format(0.0))
-    }
-
-    @Test
-    fun `peso ranges`() {
-        assertEquals("₱40–₱55", Peso.range(40.0, 55.0))
-        assertEquals("₱40–₱55", Peso.range(55.0, 40.0))
-        assertEquals("₱45", Peso.range(45.0, 45.0))
-        assertEquals("₱50", Peso.range(null, 50.0))
-        assertNull(Peso.range(null, null))
-    }
-}
-
-class PhPhoneTest {
-    @Test
-    fun `normalizes like the API`() {
-        assertEquals("+639171234567", PhPhone.normalize("0917 123 4567"))
-        assertEquals("+639171234567", PhPhone.normalize("+63 917-123-4567"))
-        assertEquals("+639171234567", PhPhone.normalize("9171234567"))
-        assertEquals("+639171234567", PhPhone.normalize("639171234567"))
-        assertNull(PhPhone.normalize("0817 123 4567"))
-        assertNull(PhPhone.normalize("0917 123 456"))
-        assertFalse(PhPhone.isValid(""))
-    }
-
-    @Test
-    fun `display and typing format`() {
-        assertEquals("0917 123 4567", PhPhone.display("+639171234567"))
-        assertEquals("0917 12", PhPhone.formatAsTyped("091712"))
-        assertEquals("0917 123 4567", PhPhone.formatAsTyped("09171234567999"))
-    }
-}
+import ph.mabinay.mabigo.core.model.format.Peso
+import ph.mabinay.mabigo.core.model.format.PhPhone
+import ph.mabinay.mabigo.core.ui.UiText
 
 class BookingFailureTest {
     @Test
@@ -132,7 +94,7 @@ class RideReducerTest {
     fun `live flag and load error`() {
         assertTrue(RideReducer.reduce(base, RideUpdate.Live(true), now).isLive)
         val failed = RideReducer.reduce(base, RideUpdate.FetchFailed(ApiError.Network), now)
-        assertEquals(UiText.Res(R.string.error_no_internet), failed.loadError)
+        assertEquals(UiText.Res(UiR.string.error_no_internet), failed.loadError)
     }
 
     @Test

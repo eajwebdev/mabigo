@@ -1,6 +1,11 @@
 package ph.mabinay.mabigo
 
 import android.app.Application
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import okhttp3.OkHttpClient
+import ph.mabinay.mabigo.core.ui.MabiImageLoader
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -13,8 +18,11 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @HiltAndroidApp
-class MabiGoApplication : Application() {
+class MabiGoApplication : Application(), SingletonImageLoader.Factory {
     @Inject lateinit var sessionKeeper: SessionKeeper
+    @Inject lateinit var okHttpClient: OkHttpClient
+
+    override fun newImageLoader(context: PlatformContext): ImageLoader = MabiImageLoader.create(this, okHttpClient)
 
     override fun onCreate() {
         super.onCreate()
