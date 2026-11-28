@@ -1,0 +1,49 @@
+# Secrets / machine-specific
+local.properties
+secrets.properties
+google-services.json
+**/google-services.json
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+
+# Gradle / build output
+.gradle/
+.kotlin/
+build/
+**/build/
+captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+output-metadata.json
+
+# Android Studio / IntelliJ
+*.iml
+.idea/caches/
+.idea/libraries/
+.idea/modules.xml
+.idea/workspace.xml
+.idea/navEditor.xml
+.idea/assetWizardSettings.xml
+.idea/deploymentTargetDropDown.xml
+.idea/deploymentTargetSelector.xml
+.idea/androidTestResultsUserPreferences.xml
+.idea/appInsightsSettings.xml
+.idea/studiobot.xml
+.idea/gradle.xml
+.idea/misc.xml
+.idea/other.xml
+.idea/runConfigurations.xml
+.externalNativeBuild/
+.cxx/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs / screenshots from local testing
+*.log
+/screenshots/

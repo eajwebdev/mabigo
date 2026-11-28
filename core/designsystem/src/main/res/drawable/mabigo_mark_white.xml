@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- White MabiGo mark: chevron is a counter-wound hole (SVG mask equivalent). Generated from the MabiGo logo kit (assets/mabigo/svg). Do not edit by hand. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M256 474 C200 404 104 322 104 212 A152 152 0 1 1 408 212 C408 322 312 404 256 474 Z M234.27,121.02 A25,25 0 0,0 201.73,158.98 L263.59,212.00 L201.73,265.02 A25,25 0 0,0 234.27,302.98 L318.27,230.98 A25,25 0 0,0 318.27,193.02 Z" />
+</vector>

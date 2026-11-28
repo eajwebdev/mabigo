@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Driver marker: pink disc with a white heading arrow (rotated to the GPS bearing on the map). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="44dp"
+    android:height="44dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path android:fillColor="#33000000" android:pathData="M4,25a20,20 0 1,0 40,0a20,20 0 1,0 -40,0z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M4,24a20,20 0 1,0 40,0a20,20 0 1,0 -40,0z" />
+    <path android:fillColor="#FFD81B60" android:pathData="M7,24a17,17 0 1,0 34,0a17,17 0 1,0 -34,0z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M24,11L32.5,33L24,28.5L15.5,33Z" />
+</vector>

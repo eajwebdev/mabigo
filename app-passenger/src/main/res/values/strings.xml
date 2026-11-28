@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">MabiGo</string>
+
+    <string name="status_online">Online</string>
+    <string name="status_offline">Offline</string>
+
+    <string name="home_greeting">Sakay na, Mabinayanon!</string>
+    <string name="home_subtitle">Habal-habal and pedicab booking for Mabinay. Booking arrives in the next update.</string>
+    <string name="home_api_checking">Checking MabiGo server…</string>
+    <string name="home_api_ok">MabiGo server: OK</string>
+    <string name="home_api_error">MabiGo server: %1$s</string>
+    <string name="home_build_info">Version %1$s · %2$s</string>
+    <string name="home_push_ready">Push notifications: ready</string>
+    <string name="home_push_missing">Push notifications: not set up (google-services.json missing)</string>
+    <string name="home_dev_tools">Developer tools (debug build)</string>
+    <string name="home_map_preview">Map preview</string>
+    <string name="home_realtime_test">Realtime test</string>
+    <string name="home_retry_api">Check server again</string>
+</resources>

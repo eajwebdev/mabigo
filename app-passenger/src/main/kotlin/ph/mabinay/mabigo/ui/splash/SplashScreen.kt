@@ -1,0 +1,58 @@
+package ph.mabinay.mabigo.ui.splash
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import ph.mabinay.mabigo.core.designsystem.brand.BrandedSplash
+import ph.mabinay.mabigo.core.designsystem.theme.MabiGoTheme
+import javax.inject.Inject
+
+data class SplashUiState(val finished: Boolean = false)
+
+/**
+ * Holds the branded splash for [DURATION_MS]. In the passenger phase this is also where the app
+ * decides between Welcome (first launch) and Home (profile saved, active ride restore).
+ */
+@HiltViewModel
+class SplashViewModel @Inject constructor() : ViewModel() {
+    private val _uiState = MutableStateFlow(SplashUiState())
+    val uiState: StateFlow<SplashUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            delay(DURATION_MS)
+            _uiState.value = SplashUiState(finished = true)
+        }
+    }
+
+    companion object {
+        const val DURATION_MS = 1_200L
+    }
+}
+
+@Composable
+fun SplashRoute(
+    onFinished: () -> Unit,
+    viewModel: SplashViewModel = hiltViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(state.finished) { if (state.finished) onFinished() }
+    BrandedSplash()
+}
+
+@Preview(widthDp = 360, heightDp = 720)
+@Composable
+private fun SplashPreview() {
+    MabiGoTheme { BrandedSplash() }
+}

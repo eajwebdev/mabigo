@@ -1,0 +1,77 @@
+import com.android.build.api.dsl.ApplicationExtension
+import org.gradle.api.Plugin
+import org.gradle.api.Project
+import org.gradle.kotlin.dsl.configure
+import org.gradle.kotlin.dsl.dependencies
+import ph.mabinay.mabigo.buildlogic.JAVA_VERSION
+import ph.mabinay.mabigo.buildlogic.configureKotlinCompiler
+import ph.mabinay.mabigo.buildlogic.configureMabiGoLint
+import ph.mabinay.mabigo.buildlogic.configureUnitTests
+import ph.mabinay.mabigo.buildlogic.intVersion
+import ph.mabinay.mabigo.buildlogic.lib
+import ph.mabinay.mabigo.buildlogic.libs
+
+/**
+ * MabiGo Android application: minSdk 23, current Play targetSdk, Java 17,
+ * R8 + resource shrinking for release, core library desugaring (java.time on API 23).
+ */
+class AndroidApplicationConventionPlugin : Plugin<Project> {
+    override fun apply(target: Project) = with(target) {
+        pluginManager.apply("com.android.application")
+
+        extensions.configure<ApplicationExtension> {
+            compileSdk {
+                version = release(libs.intVersion("compileSdk")) {
+                    minorApiLevel = libs.intVersion("compileSdkMinor")
+                }
+            }
+            defaultConfig {
+                minSdk = libs.intVersion("minSdk")
+                targetSdk = libs.intVersion("targetSdk")
+                testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+            }
+            compileOptions {
+                sourceCompatibility = JAVA_VERSION
+                targetCompatibility = JAVA_VERSION
+                isCoreLibraryDesugaringEnabled = true
+            }
+            buildFeatures {
+                buildConfig = true
+            }
+            buildTypes {
+                getByName("release") {
+                    isMinifyEnabled = true
+                    isShrinkResources = true
+                    proguardFiles(
+                        getDefaultProguardFile("proguard-android-optimize.txt"),
+                        "proguard-rules.pro",
+                    )
+                    // TODO(release): create the upload keystore and a real signing config before
+                    //  publishing to Google Play. Debug signing only lets `assembleRelease` run locally.
+                    signingConfig = signingConfigs.getByName("debug")
+                }
+            }
+            packaging {
+                resources {
+                    excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/versions/9/OSGI-INF/MANIFEST.MF")
+                }
+            }
+            testOptions {
+                unitTests.isReturnDefaultValues = true
+                unitTests.isIncludeAndroidResources = true
+            }
+            lint {
+                configureMabiGoLint()
+                // Lint the core modules too when linting an app.
+                checkDependencies = true
+            }
+        }
+        configureKotlinCompiler()
+        configureUnitTests()
+
+        dependencies {
+            add("coreLibraryDesugaring", libs.lib("desugar-jdk-libs"))
+            add("testImplementation", libs.lib("junit"))
+        }
+    }
+}

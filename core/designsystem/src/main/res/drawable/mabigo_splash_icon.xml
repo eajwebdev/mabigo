@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Splash icon: MabiGo mark centred inside the 192dp safe circle of a 288dp canvas. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <group android:translateX="91.4" android:translateY="84.3" android:scaleX="0.643" android:scaleY="0.643">
+        <path android:fillColor="#FFD81B60" android:pathData="M256 474 C200 404 104 322 104 212 A152 152 0 1 1 408 212 C408 322 312 404 256 474 Z" />
+        <path
+            android:pathData="M218 140 L302 212 L218 284"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="50"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

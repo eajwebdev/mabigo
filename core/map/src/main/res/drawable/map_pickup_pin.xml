@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Map pin (MabiGo pin shape, solid colours so it renders on API 23 as a marker bitmap). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="36dp"
+    android:height="48dp"
+    android:viewportWidth="340"
+    android:viewportHeight="452">
+    <group android:translateX="-86" android:translateY="-41">
+        <path
+            android:fillColor="#FFD81B60"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="18"
+            android:strokeLineJoin="round"
+            android:pathData="M256 474 C200 404 104 322 104 212 A152 152 0 1 1 408 212 C408 322 312 404 256 474 Z" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M196,212a60,60 0 1,0 120,0a60,60 0 1,0 -120,0z" />
+    </group>
+</vector>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Base window theme for both apps (content is drawn by Compose). -->
+    <style name="Theme.MabiGo" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/mabigo_background</item>
+        <item name="android:colorPrimary">@color/mabigo_pink</item>
+        <item name="android:colorAccent">@color/mabigo_pink</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/mabigo_navy</item>
+    </style>
+
+    <!--
+      System splash (androidx core-splashscreen, works back to Android 6):
+      navy background + MabiGo mark, then the 1.2 s branded Compose splash with the EAJ credit.
+    -->
+    <style name="Theme.MabiGo.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/mabigo_navy</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/mabigo_splash_icon</item>
+        <item name="postSplashScreenTheme">@style/Theme.MabiGo</item>
+    </style>
+</resources>

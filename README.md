@@ -1,0 +1,151 @@
+# MabiGo Android
+
+Two apps and shared core modules for **MabiGo**, the habal-habal and pedicab booking system of the
+Municipality of Mabinay, Negros Oriental. Built and donated by
+**EAJ Web Development Services** (https://www.facebook.com/eajwebdev).
+
+| Module | What it is |
+| --- | --- |
+| `app-passenger` | **MabiGo**, `ph.mabinay.mabigo` (no account, guest session) |
+| `app-driver` | **MabiGo Driver**, `ph.mabinay.mabigo.driver` (registration + admin approval) |
+| `core/model` | Pure Kotlin models (`GeoPoint`, `RideStatus`, `MabiGoEnvironment`, ...) |
+| `core/network` | Retrofit + OkHttp + kotlinx.serialization, `ApiError`, `ApiResult`, `NetworkMonitor` |
+| `core/realtime` | Laravel Reverb (Pusher protocol) client, `Flow<RealtimeEvent>`, reconnect with backoff |
+| `core/location` | Fused location Flows, permission helpers (API 23 to 36), GPS-off dialog |
+| `core/map` | `MabiGoMap`, `AnimatedDriverMarker`, muted map style |
+| `core/database` | Room: `queued_locations`, `barangays`, `places` |
+| `core/datastore` | DataStore: token, guest profile, settings |
+| `core/designsystem` | Theme (Poppins, brand colours), components, logos, `PoweredByEAJ()`, `EajAboutCard()` |
+| `baselineprofile` | Startup Baseline Profile generator for `app-passenger` |
+| `build-logic` | Gradle convention plugins (`mabigo.android.application`, `...library`, `...hilt`, ...) |
+
+minSdk **23** (Android 6.0), targetSdk **36** (Google Play requirement since Aug 2026), compileSdk 37.1,
+Java 17, R8 for release, Lint `NewApi` = error.
+
+### Version pins for Android 6 (read before upgrading)
+
+`gradle/libs.versions.toml` uses the latest stable versions **that still support minSdk 23**.
+These newer releases require minSdk 24 and are deliberately not used:
+Compose BOM 2026.11.01 (Compose 1.13 / Material3 1.5), Navigation 2.10, DataStore 1.3,
+play-services-maps 20.1 (pinned `strictly` to 20.0.0) and Firebase BoM 35. The manifest merger fails
+the build if any dependency needs minSdk > 23, so an accidental bump is caught immediately.
+
+## Requirements
+
+- Android Studio with Android Gradle Plugin **9.5** support (the project uses AGP 9.5.3, Gradle 9.9.3,
+  Kotlin 2.4.21). Older Studio versions refuse to sync: update Studio, or build from the command line.
+- JDK 17+ (Android Studio's bundled JBR 21 works).
+- Android SDK platform 36.
+
+## 1. `local.properties` (never committed)
+
+Copy `local.properties.example` to `local.properties` and fill in what you need. Every key has a
+safe default in `local.defaults.properties`, so the app builds with no keys at all.
+
+| Key | Used for | Default |
+| --- | --- | --- |
+| `MAPS_API_KEY` | Google Maps SDK for Android | empty (map shows no tiles) |
+| `MABIGO_API_BASE_URL` | Debug API URL | `http://10.0.2.2:8000/api/v1/` |
+| `REVERB_HOST` | Debug Reverb host | `10.0.2.2` |
+| `REVERB_PORT` | Debug Reverb port | `8080` |
+| `REVERB_USE_TLS` | Debug Reverb TLS | `false` |
+| `REVERB_APP_KEY` | Reverb app key (copy from `mabigo-api/.env`) | empty (realtime disabled) |
+| `MABIGO_RELEASE_API_BASE_URL` | Release API URL | `https://api.mabigo.example/api/v1/` (placeholder) |
+| `REVERB_RELEASE_HOST` | Release Reverb host (wss on 443) | `ws.mabigo.example` (placeholder) |
+| `REVERB_RELEASE_APP_KEY` | Release Reverb key | empty |
+
+Put comments on their own line: in `.properties` files `KEY=value # note` makes `# note` part of the value.
+
+**Google Maps key:** Google Cloud Console > Maps SDK for Android > create a key and restrict it to
+`ph.mabinay.mabigo` and `ph.mabinay.mabigo.driver` with your debug/release SHA-1
+(`./gradlew :app-passenger:signingReport`).
+
+## 2. Firebase (push notifications): optional for now
+
+There is no `google-services.json` yet, and both apps build and run without it.
+When the Firebase project exists:
+
+1. Add two Android apps in the Firebase console: `ph.mabinay.mabigo` and `ph.mabinay.mabigo.driver`.
+2. Download each `google-services.json` and put it in **`app-passenger/google-services.json`** and
+   **`app-driver/google-services.json`** (git-ignored).
+3. Rebuild. The Google Services plugin is applied automatically when the file exists, and
+   `PushSupport.isConfigured()` (which checks `FirebaseApp.getApps(context)`) turns true.
+
+## 3. Run against the local Laravel API
+
+In `mabigo-api/`:
+
+```bash
+php artisan serve --host=0.0.0.0 --port=8000   # API
+php artisan reverb:start                       # realtime (port 8080)
+```
+
+From the **emulator**, the host machine is `10.0.2.2` (already the default). From a **real phone** on
+the same Wi-Fi, set `MABIGO_API_BASE_URL=http://<PC LAN IP>:8000/api/v1/` and `REVERB_HOST=<PC LAN IP>`.
+Debug builds allow plain `http://` (see `src/debug/res/xml/network_security_config.xml`); release builds are HTTPS only.
+
+Then run `app-passenger` or `app-driver`, or from the command line:
+
+```bash
+./gradlew :app-passenger:installDebug :app-driver:installDebug
+```
+
+### Debug tools (debug builds only)
+
+The home screen shows **Map preview** (user location, draggable pickup pin, drop-off, route, and an
+animated test driver) and **Realtime test** (connect to Reverb, subscribe to the public
+`mabigo-smoke-test` channel, ping `/health`). To send a test event:
+
+```bash
+php artisan tinker --execute "Illuminate\Support\Facades\Broadcast::connection('reverb')->broadcast(['mabigo-smoke-test'], 'ping', ['ok' => true]);"
+```
+
+The smoke-test channel is public and debug-only: real app data (locations, rides) only goes on
+private channels (`private-driver.{id}`, `private-ride.{id}`, `private-admin`).
+
+## 4. Build, test, lint
+
+Unit tests run on the JVM (no emulator needed). Robolectric tests launch both apps (splash, home,
+EAJ footer intent) and render screenshots to `<module>/build/outputs/roborazzi/`.
+`core/realtime`'s `RealtimeSmokeTest` is an opt-in live test against local Reverb + API; it runs only
+when `MABIGO_REVERB_KEY` is set (`MABIGO_PHP` + `MABIGO_API_DIR` let it broadcast the ping itself):
+
+```powershell
+$env:MABIGO_REVERB_KEY='<REVERB_APP_KEY from mabigo-api/.env>'; $env:MABIGO_PHP='C:\php84\php.exe'
+$env:MABIGO_API_DIR='..\mabigo-api'; ./gradlew :core:realtime:testDebugUnitTest
+```
+
+
+```bash
+./gradlew testDebugUnitTest :core:model:test     # unit tests
+./gradlew :app-passenger:assembleDebug :app-driver:assembleDebug
+./gradlew :app-passenger:assembleRelease :app-driver:assembleRelease   # R8; signed with the DEBUG key (TODO)
+./gradlew :app-passenger:lintDebug :app-driver:lintDebug               # NewApi is an error
+./gradlew :app-passenger:generateBaselineProfile                       # needs a device/emulator API 28+
+```
+
+**Release signing TODO:** release builds currently use the debug signing config so `assembleRelease`
+works. Create an upload keystore (never commit it, `*.jks` is git-ignored) and a real
+`signingConfig` before publishing.
+
+## 5. Android 6 / older phones
+
+An `MabiGo_API23` AVD (Android 6.0, google_apis x86) can be created from
+`system-images/android-23/google_apis/x86`. The Android emulator needs hardware acceleration on
+Windows (enable **Windows Hypervisor Platform** or install the Android Emulator Hypervisor Driver).
+
+
+- No API 24+ calls without version checks; Lint `NewApi` fails the build.
+- Logo vectors with gradients live in `drawable-v24/`; `drawable/` has solid-colour fallbacks for API 23.
+- Legacy PNG launcher icons for API 23 to 25; adaptive icons (navy passenger, pink driver with a
+  DRIVER badge) from API 26; themed monochrome icon from API 33.
+- Production TLS: use a certificate chain trusted by Android 6/7 (not Let's Encrypt only). See the project brief.
+
+## EAJ credit
+
+`PoweredByEAJ()` (footer) and `EajAboutCard()` (About screen) are in
+`core/designsystem/.../eaj/PoweredByEAJ.kt`. Tapping the EAJ logo or name always opens
+https://www.facebook.com/eajwebdev (Facebook app if installed, else the browser). The branded splash
+(`BrandedSplash()`) shows "Developed by EAJ Web Development Services" with the EAJ mark.
+
+Poppins is bundled under the SIL Open Font License (`core/designsystem/POPPINS-OFL.txt`).

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand colours for XML (themes, splash, launcher). Compose uses MabiColors. -->
+    <color name="mabigo_navy">#FF0A1235</color>
+    <color name="mabigo_deep_navy">#FF1B2760</color>
+    <color name="mabigo_pink">#FFD81B60</color>
+    <color name="mabigo_bright_pink">#FFFF3D7F</color>
+    <color name="mabigo_slate">#FF64748B</color>
+    <color name="mabigo_success">#FF22C55E</color>
+    <color name="mabigo_background">#FFF4F5FA</color>
+</resources>
