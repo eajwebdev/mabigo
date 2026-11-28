@@ -1,0 +1,2 @@
+date,barangay,tester,phone_model,android_version,network,mobile_data_signal,gps_accuracy_m,google_maps_shows_roads,booking_worked,driver_tracking_smooth,notes
+2026-12-01,Poblacion,(name),(e.g. Samsung A03),(e.g. 11),(Globe/Smart/DITO),none|weak|good,(e.g. 8),yes|partly|no,yes|no,yes|gaps|no,
