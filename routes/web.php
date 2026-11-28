@@ -10,6 +10,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/admin');
 
+// Privacy policy + terms (linked from both apps and the Play listing).
+Route::view('/privacy', 'legal.privacy')->name('legal.privacy');
+Route::view('/terms', 'legal.terms')->name('legal.terms');
+
 // Share-trip page for the passenger's family (token = secret link).
 Route::get('/t/{token}', [TripShareController::class, 'show'])->name('trip.share');
 Route::get('/t/{token}/status', [TripShareController::class, 'status'])->middleware('throttle:60,1')->name('trip.share.status');

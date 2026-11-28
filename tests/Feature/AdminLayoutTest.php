@@ -40,3 +40,9 @@ it('takes the EAJ link from config', function () {
 it('redirects the site root to the admin panel', function () {
     $this->get('/')->assertRedirect('/admin');
 });
+
+it('serves the privacy policy and terms with the EAJ credit', function () {
+    foreach (['/privacy' => 'RA 10173', '/terms' => 'LGU-approved'] as $url => $text) {
+        $this->get($url)->assertOk()->assertSee($text)->assertSee('href="https://www.facebook.com/eajwebdev"', false);
+    }
+});
