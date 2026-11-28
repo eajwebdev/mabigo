@@ -2,12 +2,17 @@
 
 use App\Http\Controllers\Admin\DocumentController;
 use App\Http\Controllers\Admin\MapDataController;
+use App\Http\Controllers\TripShareController;
 use App\Livewire\Admin;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/admin');
+
+// Share-trip page for the passenger's family (token = secret link).
+Route::get('/t/{token}', [TripShareController::class, 'show'])->name('trip.share');
+Route::get('/t/{token}/status', [TripShareController::class, 'status'])->middleware('throttle:60,1')->name('trip.share.status');
 
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/login', Admin\Auth\Login::class)->middleware('guest')->name('login');

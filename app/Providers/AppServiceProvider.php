@@ -46,6 +46,8 @@ class AppServiceProvider extends ServiceProvider
     {
         RateLimiter::for('guest-session', fn (Request $request) => Limit::perMinute(20)->by($request->ip()));
         RateLimiter::for('otp', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+        // Trip mode sends a batch every ~5 s; allow bursts after reconnecting.
+        RateLimiter::for('driver-location', fn (Request $request) => Limit::perMinute(60)->by('driver:'.$request->user()?->id));
         RateLimiter::for('otp-verify', fn (Request $request) => [
             Limit::perMinute(10)->by('ip:'.$request->ip()),
             Limit::perMinute(6)->by('phone:'.preg_replace('/\D/', '', (string) $request->input('phone'))),

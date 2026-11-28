@@ -50,6 +50,8 @@ class Ride extends Model
             'est_distance_km' => 'float',
             'fare_estimate' => 'float',
             'search_radius_km' => 'float',
+            'dispatch_round' => 'integer',
+            'last_dispatched_at' => 'datetime',
             'accepted_at' => 'datetime',
             'arrived_at' => 'datetime',
             'started_at' => 'datetime',

@@ -127,6 +127,59 @@ $collection = [
         ['name' => 'Driver: availability', 'item' => [
             req('Driver go online', 'POST', '/driver/online', 'driver_token', ['lat' => 9.734, 'lng' => 122.926, 'accuracy' => 8], ['description' => 'Approved drivers only. Errors: NOT_APPROVED, SUSPENDED, LICENSE_EXPIRED (403).']),
             req('Driver go offline', 'POST', '/driver/offline', 'driver_token'),
+            req('Driver location batch', 'POST', '/driver/location', 'driver_token', [
+                'sent_at' => '2026-11-28T09:00:05.000+08:00',
+                'points' => [
+                    ['lat' => 9.7341, 'lng' => 122.9261, 'accuracy' => 8, 'speed' => 4.2, 'bearing' => 90, 'recorded_at' => '2026-11-28T09:00:00.000+08:00'],
+                    ['lat' => 9.7342, 'lng' => 122.9264, 'accuracy' => 7, 'speed' => 4.5, 'bearing' => 92, 'recorded_at' => '2026-11-28T09:00:04.000+08:00'],
+                ],
+            ], ['description' => 'Up to 100 points (offline queue flush). recorded_at: ISO 8601 or epoch ms. Points with accuracy > 100 m, older than 24 h or implying > 150 km/h are dropped; duplicates ignored. Response tells the app the tracking interval to use.']),
+            req('Driver current offer (fallback)', 'GET', '/driver/offers/current', 'driver_token'),
+            req('Driver active ride', 'GET', '/driver/rides/active', 'driver_token'),
+            req('Driver trip history', 'GET', '/driver/rides', 'driver_token'),
+            req('Driver stats (home screen)', 'GET', '/driver/stats', 'driver_token'),
+        ]],
+        ['name' => 'Lookups', 'item' => [
+            req('App config (limits, hotline)', 'GET', '/config'),
+            req('Barangays', 'GET', '/barangays', 'guest_token'),
+            req('Places', 'GET', '/places', 'guest_token'),
+            req('Fare estimate', 'GET', '/fare/estimate?type=habal_habal&from=9.734,122.926&to=9.75,122.94', 'guest_token'),
+            req('Nearby drivers (rounded ~100 m)', 'GET', '/drivers/nearby?lat=9.734&lng=122.926&type=habal_habal', 'guest_token'),
+        ]],
+        ['name' => 'Rides: passenger', 'item' => [
+            req('Book a ride', 'POST', '/rides', 'guest_token', [
+                'vehicle_type' => 'habal_habal',
+                'pickup_lat' => 9.734, 'pickup_lng' => 122.926,
+                'pickup_address' => 'Poblacion, Mabinay', 'pickup_details' => 'Near the blue gate',
+                'dropoff_lat' => 9.75, 'dropoff_lng' => 122.94, 'dropoff_place_id' => null, 'dropoff_barangay_id' => null,
+                'dropoff_details' => 'School gate', 'passenger_count' => 1, 'note' => 'May dala ko nga bag',
+            ], [
+                'save' => ['ride_id', 'data.id'],
+                'description' => 'Drop-off: lat/lng, or dropoff_place_id, or dropoff_barangay_id. Errors: ACTIVE_RIDE_EXISTS (409), TOO_MANY_PASSENGERS / OUTSIDE_SERVICE_AREA (422), TOO_MANY_BOOKINGS (429, 5 per 10 min per device).',
+            ]),
+            req('My active ride (restore after app restart)', 'GET', '/rides/active', 'guest_token'),
+            req('My rides (history)', 'GET', '/rides', 'guest_token'),
+            req('Ride details (polling fallback)', 'GET', '/rides/{{ride_id}}', 'guest_token'),
+            req('Cancel ride', 'POST', '/rides/{{ride_id}}/cancel', 'guest_token', ['reason' => 'Changed my mind']),
+            req('Rate driver', 'POST', '/rides/{{ride_id}}/rate', 'guest_token', ['score' => 5, 'comment' => 'Salamat!']),
+            req('SOS (passenger)', 'POST', '/rides/{{ride_id}}/sos', 'guest_token', ['lat' => 9.735, 'lng' => 122.927]),
+            req('Report driver', 'POST', '/rides/{{ride_id}}/report', 'guest_token', ['type' => 'rude', 'details' => '...']),
+        ]],
+        ['name' => 'Rides: driver', 'item' => [
+            req('Accept (atomic)', 'POST', '/rides/{{ride_id}}/accept', 'driver_token', null, ['description' => 'First driver wins. Others get 409 ALREADY_TAKEN. Also OFFER_EXPIRED / NOT_OFFERED / DRIVER_BUSY.']),
+            req('Decline', 'POST', '/rides/{{ride_id}}/decline', 'driver_token'),
+            req('Arrived', 'POST', '/rides/{{ride_id}}/arrived', 'driver_token'),
+            req('Start trip', 'POST', '/rides/{{ride_id}}/start', 'driver_token'),
+            req('Complete', 'POST', '/rides/{{ride_id}}/complete', 'driver_token'),
+            req('No-show (5 min after arrived)', 'POST', '/rides/{{ride_id}}/no-show', 'driver_token'),
+            req('Ride details', 'GET', '/rides/{{ride_id}}', 'driver_token'),
+            req('Cancel (reason required)', 'POST', '/rides/{{ride_id}}/cancel', 'driver_token', ['reason' => 'Flat tire']),
+            req('SOS (driver)', 'POST', '/rides/{{ride_id}}/sos', 'driver_token', ['lat' => 9.735, 'lng' => 122.927]),
+        ]],
+        ['name' => 'Realtime', 'item' => [
+            req('Private channel auth (Pusher protocol)', 'POST', '/broadcasting/auth', 'guest_token', ['socket_id' => '1234.5678', 'channel_name' => 'private-ride.{{ride_id}}'], [
+                'description' => 'Channels: private-ride.{id} (passenger + assigned driver), private-driver.{id} (that driver), private-admin (admins, web session). Events: RideOffered, RideTaken, RideOfferClosed, RideStatusChanged, DriverLocationUpdated, DriverStatusChanged, DriverWentOffline, SosRaised.',
+            ]),
         ]],
     ],
 ];

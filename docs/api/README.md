@@ -58,6 +58,51 @@ Base URL: `https://api.<domain>/api/v1` (local: `http://localhost:8000/api/v1`, 
 | POST | `/driver/offline` | driver | |
 | POST | `/driver/logout` | driver | |
 
+## Endpoints (Prompt 05: rides, matching, tracking)
+
+| Method | Endpoint | Auth | Notes |
+| --- | --- | --- | --- |
+| GET | `/config` | none | max passengers, offer timeout, hotline, tracking intervals |
+| GET | `/barangays`, `/places` | guest/driver | cached 10 min |
+| GET | `/fare/estimate?type&from=lat,lng&to=lat,lng` | guest/driver | straight line × 1.4; `fare`, `fare_low`, `fare_high` |
+| GET | `/drivers/nearby?lat&lng&type` | guest/driver | count + positions rounded to ~100 m |
+| POST | `/rides` | guest | book; dispatches to the nearest 5 drivers |
+| GET | `/rides`, `/rides/active` | guest | history; restore after app restart |
+| GET | `/rides/{id}` | ride party | status, driver card, `driver_location`, `eta_minutes` (polling fallback) |
+| POST | `/rides/{id}/cancel` | ride party | `{reason}` (required for drivers) |
+| POST | `/rides/{id}/rate` | guest | `{score 1-5, comment}` after completion, once |
+| POST | `/rides/{id}/sos` | ride party | `{lat,lng}` → admin alarm + SMS to LGU hotline (+ driver's emergency contact) |
+| POST | `/rides/{id}/report` | ride party | `{type: no_show/rude/unsafe/overcharge/other, details}` |
+| POST | `/driver/location` | approved driver | batch ≤ 100 points |
+| GET | `/driver/offers/current` | approved driver | pending offer if push/socket was missed |
+| POST | `/rides/{id}/accept`, `/decline` | offered driver | atomic accept |
+| POST | `/rides/{id}/arrived`, `/start`, `/complete`, `/no-show` | assigned driver | state machine |
+| GET | `/driver/rides`, `/driver/rides/active`, `/driver/stats` | driver | |
+| POST | `/broadcasting/auth` | guest/driver | private channel auth (Pusher protocol) |
+
+More error codes: `ACTIVE_RIDE_EXISTS` (409), `TOO_MANY_PASSENGERS` (422), `OUTSIDE_SERVICE_AREA` (422),
+`TOO_MANY_BOOKINGS` (429), `ALREADY_TAKEN` (409), `OFFER_EXPIRED` (409), `NOT_OFFERED` (403/409),
+`DRIVER_BUSY` (409), `NOT_ONLINE` (409), `INVALID_TRANSITION` (422), `NOT_RIDE_PARTY` (403),
+`NO_SHOW_TOO_EARLY` (422), `NOT_COMPLETED` (422), `ALREADY_RATED` (409).
+
+### Real time
+
+Reverb (Pusher protocol). Apps authenticate private channels at `POST /api/v1/broadcasting/auth` with the Bearer token.
+
+| Channel | Who | Events |
+| --- | --- | --- |
+| `private-driver.{driverId}` | that driver | `RideOffered`, `RideTaken`, `RideOfferClosed`, `DriverStatusChanged`, `DriverWentOffline` |
+| `private-ride.{rideId}` | passenger + assigned driver | `RideStatusChanged`, `DriverLocationUpdated` |
+| `private-admin` | admins (web session) | `DriverLocationUpdated` (≤ 1 per 5 s per driver), `DriverWentOffline`, `DriverSubmitted`, `RideStatusChanged`, `SosRaised` |
+
+No public channel ever carries a location. The share-trip page `/t/{token}` polls `/t/{token}/status`.
+
+### Scheduler
+
+`mabigo:dispatch-tick` (every 5 s: offer timeout 20 s, widen ×2 after 30 s, expire after 3 min),
+`mabigo:stale-drivers` (every minute: silent 3 min → offline), `mabigo:prune-locations` (daily: 30/90-day retention),
+`mabigo:license-check` (daily: 30/7-day warnings, auto-suspend on expiry).
+
 Document types: `license_front`, `license_back`, `selfie_with_license`, `vehicle_photo`, `or_cr` (habal-habal),
 `lgu_permit` (if `require_lgu_permit`), `profile_photo`. Files are never available through a public URL;
 admins view them through short-lived signed links only.
