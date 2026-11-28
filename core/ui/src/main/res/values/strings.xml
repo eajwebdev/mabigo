@@ -23,5 +23,23 @@
     <string name="connection_offline">Offline</string>
     <string name="connection_offline_seconds">Offline: last updated %1$d s ago</string>
     <string name="connection_offline_minutes">Offline: last updated %1$d min ago</string>
+    <string name="sos_short">SOS</string>
+    <string name="sos_hold_label">Hold 2 seconds for SOS</string>
+    <string name="sos_hold_a11y">SOS emergency button. Double-tap and hold to send an SOS to the LGU.</string>
+    <string name="sos_hold_hint">Keep holding the button for 2 seconds to send SOS.</string>
+    <string name="sos_screen_title">SOS</string>
+    <string name="sos_status_sending">Sending…</string>
+    <string name="sos_status_sent">Sent</string>
+    <string name="sos_status_failed">SOS not sent</string>
+    <string name="sos_sending">Sending your location and ride details to the LGU of Mabinay.</string>
+    <string name="sos_queued">No signal. Your SOS is saved and will be sent as soon as there is signal. You can call for help now.</string>
+    <string name="sos_sent_body">The LGU of Mabinay has your location and ride details.</string>
+    <string name="sos_no_location">Your location is not available. Call for help directly.</string>
+    <string name="sos_call_hotline">Call LGU hotline (%1$s)</string>
+    <string name="sos_call_emergency">Call %1$s</string>
+    <string name="sos_no_hotline">The LGU hotline number is not set yet. Call 911 for emergencies.</string>
+    <string name="sos_close">Close</string>
+    <string name="legal_privacy">Privacy policy</string>
+    <string name="legal_terms">Terms of use</string>
     <string name="error_license_expired">Your driver\'s license has expired. Please upload your new license.</string>
 </resources>

@@ -52,4 +52,9 @@ internal fun Lint.configureMabiGoLint() {
     checkReleaseBuilds = true
     // Version-catalog freshness is checked manually at each phase; not a code problem.
     disable += setOf("GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable", "OldTargetApi")
+    // values-ceb translates the main screens only (draft for LGU review); the rest falls back to
+    // English on purpose, so a missing Binisaya string is a warning, not a build error.
+    warning += "MissingTranslation"
+    // Every user-visible string must be in strings.xml (prompt 10).
+    error += "HardcodedText"
 }

@@ -2,6 +2,7 @@ package ph.mabinay.mabigo.ui.welcome
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -158,12 +159,13 @@ fun WelcomeScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
-                        .clickable(role = Role.Checkbox) { onPrivacyChange(!state.privacyAccepted) },
+                        // One control (box + text) for TalkBack, 48 dp tall.
+                        .toggleable(value = state.privacyAccepted, role = Role.Checkbox, onValueChange = onPrivacyChange),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Checkbox(
                         checked = state.privacyAccepted,
-                        onCheckedChange = onPrivacyChange,
+                        onCheckedChange = null,
                         colors = CheckboxDefaults.colors(checkedColor = MabiColors.Pink, uncheckedColor = if (state.privacyError) MabiColors.Danger else MabiColors.Slate),
                     )
                     Text(

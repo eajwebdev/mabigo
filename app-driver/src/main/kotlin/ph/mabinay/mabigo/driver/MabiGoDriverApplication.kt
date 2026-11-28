@@ -9,6 +9,7 @@ import coil3.SingletonImageLoader
 import dagger.hilt.android.HiltAndroidApp
 import okhttp3.OkHttpClient
 import ph.mabinay.mabigo.core.ui.MabiImageLoader
+import ph.mabinay.mabigo.driver.tracking.OfferRinger
 import ph.mabinay.mabigo.driver.tracking.TrackingNotifications
 import javax.inject.Inject
 
@@ -16,6 +17,7 @@ import javax.inject.Inject
 class MabiGoDriverApplication : Application(), Configuration.Provider, SingletonImageLoader.Factory {
     @Inject lateinit var workerFactory: HiltWorkerFactory
     @Inject lateinit var okHttpClient: OkHttpClient
+    @Inject lateinit var offerRinger: OfferRinger
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
@@ -25,5 +27,6 @@ class MabiGoDriverApplication : Application(), Configuration.Provider, Singleton
     override fun onCreate() {
         super.onCreate()
         TrackingNotifications.createChannels(this)
+        offerRinger.start()
     }
 }

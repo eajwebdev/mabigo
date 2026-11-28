@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,6 +56,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ph.mabinay.mabigo.core.ui.AutoOfflineBanner
 import ph.mabinay.mabigo.core.designsystem.R as DsR
 import ph.mabinay.mabigo.core.designsystem.component.MabiButton
 import ph.mabinay.mabigo.core.designsystem.component.MabiButtonStyle
@@ -102,6 +104,7 @@ fun WizardScreen(
 ) {
     Column(Modifier.fillMaxSize().background(MabiColors.Background)) {
         ScreenHeader(stringResource(R.string.wizard_title), onBack)
+        AutoOfflineBanner(modifier = Modifier.padding(horizontal = 16.dp))
         LinearProgressIndicator(
             progress = { (state.step.ordinal + 1) / WizardStep.entries.size.toFloat() },
             color = MabiColors.Pink,
@@ -247,10 +250,10 @@ private fun BarangayField(state: WizardUiState, error: String?, onPick: (Long, S
 @Composable
 private fun ConsentRow(checked: Boolean, text: String, error: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().background(MabiColors.White, RoundedCornerShape(14.dp)).clickable(role = Role.Checkbox) { onChange(!checked) }.padding(8.dp),
+        Modifier.fillMaxWidth().background(MabiColors.White, RoundedCornerShape(14.dp)).toggleable(value = checked, role = Role.Checkbox, onValueChange = onChange).padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Checkbox(checked, onChange, colors = CheckboxDefaults.colors(checkedColor = MabiColors.Pink, uncheckedColor = if (error) MabiColors.Danger else MabiColors.Slate))
+        Checkbox(checked, onCheckedChange = null, colors = CheckboxDefaults.colors(checkedColor = MabiColors.Pink, uncheckedColor = if (error) MabiColors.Danger else MabiColors.Slate))
         Text(text, style = MaterialTheme.typography.bodyMedium, color = if (error) MabiColors.Danger else MabiColors.Ink)
     }
 }

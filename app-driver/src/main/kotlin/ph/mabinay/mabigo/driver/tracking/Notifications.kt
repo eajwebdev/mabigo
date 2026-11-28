@@ -9,15 +9,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.media.AudioAttributes
-import android.media.RingtoneManager
 import android.os.Build
-import android.os.VibrationEffect
-import android.os.Vibrator
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import androidx.core.content.getSystemService
 import androidx.hilt.work.HiltWorker
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -38,7 +33,9 @@ import ph.mabinay.mabigo.core.designsystem.R as DsR
 
 object TrackingNotifications {
     const val CHANNEL_TRACKING = "tracking"
-    const val CHANNEL_OFFERS = "offers"
+    /** Silent channel: [OfferRinger] plays the bundled looping ring (replaces the old "offers" channel). */
+    const val CHANNEL_OFFERS = "offers_ring"
+    private const val OLD_CHANNEL_OFFERS = "offers"
     const val CHANNEL_ACCOUNT = "account"
     const val EXTRA_OPEN_OFFER = "open_offer"
 
@@ -55,14 +52,11 @@ object TrackingNotifications {
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_OFFERS, context.getString(R.string.notif_channel_offers), NotificationManager.IMPORTANCE_HIGH).apply {
                 description = context.getString(R.string.notif_channel_offers_desc)
-                enableVibration(true)
-                vibrationPattern = OfferAlerts.PATTERN
-                setSound(
-                    RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
-                    AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT).build(),
-                )
+                enableVibration(false)
+                setSound(null, null)
             },
         )
+        nm.deleteNotificationChannel(OLD_CHANNEL_OFFERS)
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_ACCOUNT, context.getString(R.string.notif_channel_account), NotificationManager.IMPORTANCE_DEFAULT),
         )
@@ -138,7 +132,8 @@ object TrackingNotifications {
                 .setContentText(body)
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setCategory(NotificationCompat.CATEGORY_CALL)
-                .setDefaults(NotificationCompat.DEFAULT_ALL)
+                .setDefaults(NotificationCompat.DEFAULT_LIGHTS)
+                .setSilent(true) // sound + vibration come from OfferRinger (loops until answered)
                 .setTimeoutAfter(offer.timeoutSeconds * 1_000L)
                 .setAutoCancel(true)
                 .setContentIntent(openApp(context, extra = true))
@@ -149,24 +144,16 @@ object TrackingNotifications {
     const val OFFER_NOTIFICATION_ID = 1002
 }
 
-/** New offer: heads-up notification + sound + vibration (works on API 23 too). */
+/**
+ * New offer: heads-up notification. The looping ring + vibration are [OfferRinger]'s job (it
+ * follows OfferStore, which the caller updates with the offer).
+ */
 object OfferAlerts {
+    /** Vibration pattern, repeated by [OfferRinger] while the offer rings. */
     val PATTERN = longArrayOf(0, 600, 300, 600, 300, 900)
 
     fun alert(context: Context, offer: OfferDto) {
         TrackingNotifications.offer(context, offer)
-        runCatching { RingtoneManager.getRingtone(context, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))?.play() }
-        vibrate(context)
-    }
-
-    @Suppress("DEPRECATION")
-    fun vibrate(context: Context) {
-        val vibrator = context.getSystemService<Vibrator>() ?: return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            vibrator.vibrate(VibrationEffect.createWaveform(PATTERN, -1))
-        } else {
-            vibrator.vibrate(PATTERN, -1)
-        }
     }
 }
 

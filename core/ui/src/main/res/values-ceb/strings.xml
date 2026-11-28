@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  DRAFT - for review by a native speaker at the LGU before release.
+  Binisaya / Cebuano (ceb). Shared texts of both apps: actions, errors, connection chip, SOS.
+  Strings not listed here fall back to English (values/strings.xml).
+-->
+<resources>
+    <string name="action_back">Balik</string>
+    <string name="action_cancel">Kanselahon</string>
+    <string name="action_ok">OK</string>
+    <string name="error_no_internet">Walay internet. Susiha ang imong data o Wi-Fi ug sulayi pag-usab.</string>
+    <string name="error_timeout">Dugay kaayo mutubag ang MabiGo server. Palihug sulayi pag-usab.</string>
+    <string name="error_server">Naay problema ang MabiGo server. Palihug sulayi pag-usab human sa usa ka higayon.</string>
+    <string name="error_generic">Naay sayop. Palihug sulayi pag-usab.</string>
+    <string name="error_session">Na-expire na ang imong session. Palihug sulayi pag-usab.</string>
+    <string name="error_too_many_requests">Daghan na kaayo nga pagsulay. Palihug paghulat og usa ka minuto.</string>
+    <string name="error_blocked">Dili maka-book kini nga telepono karon. Palihug kontaka ang LGU sa Mabinay.</string>
+    <string name="error_active_ride">Naa ka nay aktibo nga booking.</string>
+    <string name="error_too_many_bookings">Daghan na kaayo nga pag-book. Palihug paghulat og pipila ka minuto ug sulayi pag-usab.</string>
+    <string name="error_outside_area">Sa sulod lang sa Mabinay magamit ang MabiGo karon. Ibalhin ang pickup pin sa sulod sa Mabinay.</string>
+    <string name="blocked_title">Na-block ang booking</string>
+    <string name="blocked_call_lgu">Tawagi ang LGU (%1$s)</string>
+    <string name="error_not_approved">Wala pa ma-aprobahan ang imong account.</string>
+    <string name="error_suspended">Gi-suspend ang imong account.</string>
+    <string name="error_license_expired">Na-expire na ang imong lisensya. Palihug i-upload ang imong bag-ong lisensya.</string>
+    <string name="connection_live">Live</string>
+    <string name="connection_reconnecting">Nag-konektar pag-usab…</string>
+    <string name="connection_offline">Offline</string>
+    <string name="connection_offline_seconds">Offline: na-update %1$d s na ang milabay</string>
+    <string name="connection_offline_minutes">Offline: na-update %1$d min na ang milabay</string>
+    <string name="sos_short">SOS</string>
+    <string name="sos_hold_label">Pugngi og 2 segundos para sa SOS</string>
+    <string name="sos_hold_a11y">SOS nga buton alang sa emerhensya. Doble-tap ug pugngi aron magpadala og SOS sa LGU.</string>
+    <string name="sos_hold_hint">Padayon nga pugngi ang buton sulod sa 2 segundos aron mapadala ang SOS.</string>
+    <string name="sos_screen_title">SOS</string>
+    <string name="sos_status_sending">Gipadala…</string>
+    <string name="sos_status_sent">Napadala na</string>
+    <string name="sos_status_failed">Wala mapadala ang SOS</string>
+    <string name="sos_sending">Gipadala ang imong lokasyon ug detalye sa sakay ngadto sa LGU sa Mabinay.</string>
+    <string name="sos_queued">Walay signal. Natipigan ang imong SOS ug mapadala dayon inig balik sa signal. Mahimo ka nang motawag og tabang karon.</string>
+    <string name="sos_sent_body">Naa na sa LGU sa Mabinay ang imong lokasyon ug detalye sa sakay.</string>
+    <string name="sos_no_location">Dili makuha ang imong lokasyon. Tawag dayon og tabang.</string>
+    <string name="sos_call_hotline">Tawagi ang LGU hotline (%1$s)</string>
+    <string name="sos_call_emergency">Tawagi ang %1$s</string>
+    <string name="sos_no_hotline">Wala pa ma-set ang numero sa LGU hotline. Tawagi ang 911 kung emerhensya.</string>
+    <string name="sos_close">Sirado</string>
+    <string name="legal_privacy">Palisiya sa privacy</string>
+    <string name="legal_terms">Mga kondisyon sa paggamit</string>
+</resources>

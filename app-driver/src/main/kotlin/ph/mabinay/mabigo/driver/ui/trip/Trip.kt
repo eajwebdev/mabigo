@@ -79,6 +79,19 @@ import ph.mabinay.mabigo.core.network.model.RidePointDto
 import ph.mabinay.mabigo.core.realtime.ride.RideTracker
 import ph.mabinay.mabigo.core.realtime.ride.RideUpdate
 import ph.mabinay.mabigo.core.ui.ConnectionChip
+import ph.mabinay.mabigo.core.ui.OfflineBanner
+import ph.mabinay.mabigo.core.ui.SosHoldButton
+import ph.mabinay.mabigo.core.ui.SosScreen
+import ph.mabinay.mabigo.core.network.SosDelivery
+import ph.mabinay.mabigo.core.network.SosSender
+import ph.mabinay.mabigo.core.network.forRide
+import ph.mabinay.mabigo.core.database.repository.LookupRepository
+import ph.mabinay.mabigo.core.designsystem.component.ErrorState
+import ph.mabinay.mabigo.core.designsystem.component.GpsOffBanner
+import ph.mabinay.mabigo.core.location.LocationAccuracy
+import ph.mabinay.mabigo.driver.data.DeviceAccess
+import kotlinx.coroutines.Job
+import android.provider.Settings
 import ph.mabinay.mabigo.core.ui.ConnectionStatus
 import ph.mabinay.mabigo.core.ui.UiText
 import ph.mabinay.mabigo.core.ui.dial
@@ -96,8 +109,14 @@ data class TripUiState(
     val now: Long = 0,
     val busy: Boolean = false,
     val message: UiText? = null,
-    val sosMessage: String? = null,
     val finished: Boolean = false,
+    val gpsEnabled: Boolean = true,
+    /** The ride could not be loaded at all (shown with Retry). */
+    val loadError: UiText? = null,
+    /** Driver SOS (prompt 10). */
+    val sos: SosDelivery = SosDelivery.Idle,
+    val lguHotline: String? = null,
+    val emergencyNumber: String = "911",
     /** private-ride.{id} live over Reverb; false = polling GET /rides/{id} (catches passenger cancels). */
     val isLive: Boolean = false,
     val isOnline: Boolean = true,
@@ -137,28 +156,28 @@ class TripViewModel @Inject constructor(
     private val tracker: RideTracker,
     private val location: LocationClient,
     networkMonitor: NetworkMonitor,
+    device: DeviceAccess,
+    private val lookups: LookupRepository,
+    private val sosSender: SosSender,
 ) : ViewModel() {
     internal var clock: Clock = Clock { System.currentTimeMillis() }
     private val rideId: Long = checkNotNull(savedStateHandle.get<Long>(ARG_RIDE_ID))
     private val _uiState = MutableStateFlow(TripUiState(now = System.currentTimeMillis()))
     val uiState: StateFlow<TripUiState> = _uiState.asStateFlow()
 
+    private var trackJob: Job? = null
+
     init {
+        startTracking()
+        viewModelScope.launch { device.gpsEnabled.collect { on -> _uiState.update { it.copy(gpsEnabled = on) } } }
+        viewModelScope.launch { lookups.config.collect { c -> _uiState.update { it.copy(lguHotline = c.lguHotline, emergencyNumber = c.emergencyNumber) } } }
+        viewModelScope.launch { lookups.refreshConfig() }
         viewModelScope.launch {
-            tracker.track(rideId).collect { u ->
-                val at = clock.now()
-                when (u) {
-                    is RideUpdate.Snapshot -> _uiState.update { it.withRide(u.ride, at) }
-                    is RideUpdate.StatusChanged -> {
-                        _uiState.update { it.copy(lastContactMillis = at) }
-                        (rides.ride(rideId) as? ApiResult.Success)?.data?.let { r -> _uiState.update { it.withRide(r, clock.now()) } }
-                    }
-                    is RideUpdate.DriverMoved -> _uiState.update { it.copy(lastContactMillis = at) }
-                    is RideUpdate.Live -> _uiState.update { it.copy(isLive = u.isLive) }
-                    is RideUpdate.FetchFailed -> Unit
-                }
-            }
+            sosSender.state.collect { d -> _uiState.update { it.copy(sos = if (d.forRide(rideId)) d else SosDelivery.Idle) } }
         }
+    }
+
+    init {
         viewModelScope.launch { networkMonitor.isOnline.collect { on -> _uiState.update { it.copy(isOnline = on) } } }
         viewModelScope.launch {
             location.locationUpdates(5_000, 5f).catch { }.collect { f ->
@@ -179,8 +198,32 @@ class TripViewModel @Inject constructor(
         }
     }
 
+    private fun startTracking() {
+        trackJob?.cancel()
+        trackJob = viewModelScope.launch {
+            tracker.track(rideId).collect { u ->
+                val at = clock.now()
+                when (u) {
+                    is RideUpdate.Snapshot -> _uiState.update { it.withRide(u.ride, at) }
+                    is RideUpdate.StatusChanged -> {
+                        _uiState.update { it.copy(lastContactMillis = at) }
+                        (rides.ride(rideId) as? ApiResult.Success)?.data?.let { r -> _uiState.update { it.withRide(r, clock.now()) } }
+                    }
+                    is RideUpdate.DriverMoved -> _uiState.update { it.copy(lastContactMillis = at) }
+                    is RideUpdate.Live -> _uiState.update { it.copy(isLive = u.isLive) }
+                    is RideUpdate.FetchFailed -> _uiState.update { if (it.ride == null) it.copy(loadError = u.error.toUiText()) else it }
+                }
+            }
+        }
+    }
+
+    fun retry() {
+        _uiState.update { it.copy(loadError = null) }
+        startTracking()
+    }
+
     private fun TripUiState.withRide(r: RideDto, at: Long) =
-        copy(ride = r, serverEtaMinutes = r.etaMinutes, serverEtaAtMillis = at, positionSinceServerEta = false, lastContactMillis = at)
+        copy(loadError = null, ride = r, serverEtaMinutes = r.etaMinutes, serverEtaAtMillis = at, positionSinceServerEta = false, lastContactMillis = at)
 
     fun step(step: TripStep) = act { rides.step(rideId, step) }
 
@@ -197,17 +240,20 @@ class TripViewModel @Inject constructor(
         }
     }
 
+    /** SOS held for 2 s: current fix, else last known, else the pickup point; queued while offline. */
     fun sos() {
-        val at = _uiState.value.me ?: _uiState.value.ride?.pickup?.point ?: return
-        viewModelScope.launch {
-            when (val r = rides.sos(rideId, at)) {
-                is ApiResult.Success -> _uiState.update { it.copy(sosMessage = r.data.message ?: "SOS sent") }
-                is ApiResult.Failure -> _uiState.update { it.copy(message = r.error.toUiText()) }
-            }
-        }
+        sosSender.send(
+            rideId,
+            location = {
+                runCatching { location.currentLocation(LocationAccuracy.High, 4_000) }.getOrNull()?.point
+                    ?: runCatching { location.lastKnownLocation() }.getOrNull()?.point
+                    ?: _uiState.value.me ?: _uiState.value.ride?.pickup?.point
+            },
+            call = { at -> rides.sos(rideId, at) },
+        )
     }
 
-    fun dismissSos() = _uiState.update { it.copy(sosMessage = null) }
+    fun closeSos() = sosSender.dismiss()
 
     fun finish() = _uiState.update { it.copy(finished = true) }
 
@@ -230,7 +276,6 @@ fun TripRoute(onDone: () -> Unit, viewModel: TripViewModel = hiltViewModel()) {
     val context = LocalContext.current
     val camera = rememberMabiGoCameraState()
     var cancelDialog by remember { mutableStateOf(false) }
-    var sosConfirm by remember { mutableStateOf(false) }
     LaunchedEffect(state.finished) { if (state.finished) onDone() }
     val focus = state.me ?: state.ride?.pickup?.point
     LaunchedEffect(focus) { focus?.let { camera.animate(CameraUpdateFactory.newLatLngZoom(it.toLatLng(), MabiGoMapDefaults.STREET_ZOOM - 1), 800) } }
@@ -240,8 +285,10 @@ fun TripRoute(onDone: () -> Unit, viewModel: TripViewModel = hiltViewModel()) {
         onCall = { state.ride?.passenger?.phone?.let { dial(context, it) } },
         onStep = viewModel::step,
         onCancel = { cancelDialog = true },
-        onSos = { sosConfirm = true },
+        onSos = viewModel::sos,
         onDone = viewModel::finish,
+        onRetry = viewModel::retry,
+        onTurnOnGps = { runCatching { context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
         map = { m ->
             val ride = state.ride
             val target = if (ride?.status == RideStatus.OnTrip) ride.dropoff.point else ride?.pickup?.point
@@ -250,20 +297,7 @@ fun TripRoute(onDone: () -> Unit, viewModel: TripViewModel = hiltViewModel()) {
         },
     )
     if (cancelDialog) DriverCancelDialog(onConfirm = { cancelDialog = false; viewModel.cancel(it) }, onDismiss = { cancelDialog = false })
-    if (sosConfirm) {
-        AlertDialog(
-            onDismissRequest = { sosConfirm = false },
-            title = { Text(stringResource(R.string.trip_sos_title)) },
-            text = { Text(stringResource(R.string.trip_sos_body)) },
-            confirmButton = { TextButton(onClick = { sosConfirm = false; viewModel.sos() }) { Text(stringResource(R.string.trip_sos_send), color = MabiColors.Danger) } },
-            dismissButton = { TextButton(onClick = { sosConfirm = false }) { Text(stringResource(ph.mabinay.mabigo.core.ui.R.string.action_cancel)) } },
-        )
-    }
-    state.sosMessage?.let { msg ->
-        AlertDialog(onDismissRequest = viewModel::dismissSos, text = { Text(msg) }, confirmButton = {
-            TextButton(onClick = { viewModel.dismissSos(); dial(context, "911") }) { Text(stringResource(R.string.trip_call_911)) }
-        }, dismissButton = { TextButton(onClick = viewModel::dismissSos) { Text(stringResource(ph.mabinay.mabigo.core.ui.R.string.action_ok)) } })
-    }
+    SosScreen(state.sos, hotline = state.lguHotline, emergencyNumber = state.emergencyNumber, onClose = viewModel::closeSos)
 }
 
 @Composable
@@ -276,6 +310,8 @@ fun TripScreen(
     onSos: () -> Unit,
     onDone: () -> Unit,
     map: @Composable (Modifier) -> Unit,
+    onRetry: () -> Unit = {},
+    onTurnOnGps: () -> Unit = {},
 ) {
     val ride = state.ride
     Column(Modifier.fillMaxSize().background(MabiColors.Background)) {
@@ -289,8 +325,13 @@ fun TripScreen(
                 }
             }
         }
+        OfflineBanner(state.isOnline, onRetry, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+        if (!state.gpsEnabled) GpsOffBanner(onTurnOn = onTurnOnGps, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         if (ride == null) {
-            Box(Modifier.fillMaxWidth().weight(0.58f), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = MabiColors.Pink) }
+            Box(Modifier.fillMaxWidth().weight(0.58f), contentAlignment = Alignment.Center) {
+                if (state.loadError != null) ErrorState(onRetry = onRetry, message = state.loadError.asString())
+                else CircularProgressIndicator(color = MabiColors.Pink)
+            }
             return@Column
         }
         val a = TripRules.actions(ride, state.now)
@@ -328,7 +369,7 @@ fun TripScreen(
                     onClick = { onStep(TripStep.NoShow) }, enabled = a.noShowEnabled, style = MabiButtonStyle.Ghost, modifier = Modifier.fillMaxWidth(),
                 )
             }
-            MabiButton(stringResource(R.string.trip_sos), onClick = onSos, leadingIcon = DsR.drawable.ic_mabi_error, modifier = Modifier.fillMaxWidth())
+            SosHoldButton(onActivated = onSos, modifier = Modifier.fillMaxWidth())
             if (a.canCancel) MabiButton(stringResource(R.string.trip_cancel), onClick = onCancel, style = MabiButtonStyle.Ghost, modifier = Modifier.fillMaxWidth())
         }
     }
@@ -337,7 +378,9 @@ fun TripScreen(
 @Composable
 private fun PassengerCard(ride: RideDto) {
     Column(Modifier.fillMaxWidth().background(MabiColors.White, RoundedCornerShape(18.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(ride.passenger?.name ?: stringResource(R.string.trip_passenger), style = MaterialTheme.typography.titleMedium, color = MabiColors.Navy)
+        // Pickup verification (prompt 10): the passenger name, large.
+        Text(stringResource(R.string.trip_passenger_label), style = MaterialTheme.typography.labelLarge, color = MabiColors.Slate)
+        Text(ride.passenger?.name ?: stringResource(R.string.trip_passenger), style = MaterialTheme.typography.headlineSmall, color = MabiColors.Navy)
         ride.passenger?.phone?.let { Text(PhPhone.display(it), style = MaterialTheme.typography.bodyMedium, color = MabiColors.Slate) }
         Text(stringResource(R.string.trip_pickup_line, ride.pickup.address ?: "", ride.pickup.details ?: ""), style = MaterialTheme.typography.bodyMedium, color = MabiColors.Ink)
         Text(stringResource(R.string.trip_dropoff_line, ride.dropoff.label ?: ride.dropoff.details ?: ""), style = MaterialTheme.typography.bodyMedium, color = MabiColors.Ink)

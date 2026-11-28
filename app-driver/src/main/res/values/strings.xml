@@ -92,6 +92,7 @@
     <string name="guide_profile">A clear photo of your face, looking at the camera. Passengers will see this.</string>
     <string name="guide_generic">Keep the document inside the frame.</string>
     <string name="photo_frame_hint">Keep it inside the white frame</string>
+    <string name="photo_preview_cd">Photo preview</string>
     <string name="photo_take">Take photo</string>
     <string name="photo_gallery">Choose from gallery</string>
     <string name="photo_use">Use this photo</string>
@@ -165,6 +166,7 @@
 
     <!-- Trip -->
     <string name="trip_title">Trip</string>
+    <string name="trip_passenger_label">Passenger</string>
     <string name="trip_eta_pickup">About %1$d min to the pickup</string>
     <string name="trip_eta_dropoff">About %1$d min to the drop-off</string>
     <string name="trip_passenger">Passenger</string>
@@ -178,11 +180,6 @@
     <string name="trip_complete">Complete trip</string>
     <string name="trip_no_show">Passenger did not come (no-show)</string>
     <string name="trip_no_show_in">No-show available in %1$d:%2$02d</string>
-    <string name="trip_sos">SOS</string>
-    <string name="trip_sos_title">Send SOS?</string>
-    <string name="trip_sos_body">The LGU of Mabinay gets your location and this trip right away.</string>
-    <string name="trip_sos_send">Send SOS</string>
-    <string name="trip_call_911">Call 911</string>
     <string name="trip_cancel">Cancel trip</string>
     <string name="trip_keep">Keep trip</string>
     <string name="trip_cancel_title">Why are you cancelling?</string>

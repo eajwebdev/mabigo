@@ -19,6 +19,9 @@ import ph.mabinay.mabigo.R
 import ph.mabinay.mabigo.core.database.repository.LookupRepository
 import ph.mabinay.mabigo.core.network.ApiResult
 import ph.mabinay.mabigo.core.network.NetworkMonitor
+import ph.mabinay.mabigo.core.network.SosDelivery
+import ph.mabinay.mabigo.core.network.SosSender
+import ph.mabinay.mabigo.core.network.forRide
 import ph.mabinay.mabigo.core.network.error.ApiErrorCode
 import ph.mabinay.mabigo.core.realtime.ride.RideTracker
 import ph.mabinay.mabigo.data.BookingDraftStore
@@ -39,6 +42,9 @@ fun interface Clock {
 
 sealed interface RideEvent {
     data object BookAgain : RideEvent
+
+    /** Searching -> a driver accepted: play the "Driver found" chime once. */
+    data object DriverFound : RideEvent
 }
 
 /**
@@ -54,6 +60,7 @@ class RideViewModel @Inject constructor(
     private val location: LocationAccess,
     private val draftStore: BookingDraftStore,
     networkMonitor: NetworkMonitor,
+    private val sosSender: SosSender,
 ) : ViewModel() {
 
     internal var clock: Clock = Clock.System
@@ -74,6 +81,9 @@ class RideViewModel @Inject constructor(
         viewModelScope.launch {
             lookups.config.collect { c -> _uiState.update { it.copy(lguHotline = c.lguHotline, emergencyNumber = c.emergencyNumber) } }
         }
+        viewModelScope.launch {
+            sosSender.state.collect { d -> _uiState.update { it.copy(sos = if (d.forRide(rideId)) d else SosDelivery.Idle) } }
+        }
         startTracking()
         // 1 s ticker for "Last updated X s ago".
         viewModelScope.launch {
@@ -89,7 +99,9 @@ class RideViewModel @Inject constructor(
         trackJob?.cancel()
         trackJob = viewModelScope.launch {
             tracker.track(rideId).collect { update ->
+                val before = _uiState.value.stage
                 _uiState.update { RideReducer.reduce(it, update, clock.now()) }
+                if (before == RideStage.Searching && _uiState.value.stage == RideStage.DriverComing) _events.send(RideEvent.DriverFound)
                 if (_uiState.value.stage.isFinished) trackJob?.cancel()
             }
         }
@@ -97,6 +109,9 @@ class RideViewModel @Inject constructor(
 
     fun retry() {
         _uiState.update { it.copy(loadError = null) }
+        viewModelScope.launch {
+            sosSender.state.collect { d -> _uiState.update { it.copy(sos = if (d.forRide(rideId)) d else SosDelivery.Idle) } }
+        }
         startTracking()
     }
 
@@ -118,28 +133,19 @@ class RideViewModel @Inject constructor(
 
     // ---- SOS ----
 
-    fun askSos() = _uiState.update { it.copy(sos = SosState.Confirming) }
-
-    fun dismissSos() = _uiState.update { it.copy(sos = SosState.Idle) }
-
+    /** The SOS button was held for 2 s: send now (queued and retried while offline). */
     fun sendSos() {
-        _uiState.update { it.copy(sos = SosState.Sending) }
-        viewModelScope.launch {
-            val s = _uiState.value
-            val here = location.current()?.point ?: s.driverPosition ?: s.ride?.pickup?.point
-            val emergency = s.emergencyNumber
-            if (here == null) {
-                _uiState.update { it.copy(sos = SosState.Failed(UiText.Res(R.string.sos_no_location), emergency)) }
-                return@launch
-            }
-            when (val r = rides.sos(rideId, here)) {
-                is ApiResult.Success -> _uiState.update {
-                    it.copy(sos = SosState.Sent(r.data.message, r.data.lguHotline ?: s.lguHotline, r.data.emergencyNumber ?: emergency))
-                }
-                is ApiResult.Failure -> _uiState.update { it.copy(sos = SosState.Failed(r.error.toUiText(), emergency)) }
-            }
-        }
+        sosSender.send(
+            rideId,
+            location = {
+                val s = _uiState.value
+                location.quickFix()?.point ?: s.driverPosition ?: s.ride?.pickup?.point
+            },
+            call = { at -> rides.sos(rideId, at) },
+        )
     }
+
+    fun closeSos() = sosSender.dismiss()
 
     // ---- Rating ----
 

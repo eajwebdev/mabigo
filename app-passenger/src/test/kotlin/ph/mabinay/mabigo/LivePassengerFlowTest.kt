@@ -155,7 +155,7 @@ class LivePassengerFlowTest {
         // 3. Passenger ride screen (RideViewModel) follows the ride.
         val vm = RideViewModel(
             SavedStateHandle(mapOf(RideViewModel.ARG_RIDE_ID to booked.ride.id)),
-            tracker, rides, FakeLookups(), FakeLocation(fix = null), BookingDraftStore(), FakeNetworkMonitor(),
+            tracker, rides, FakeLookups(), FakeLocation(fix = null), BookingDraftStore(), FakeNetworkMonitor(), ph.mabinay.mabigo.core.network.SosSender(FakeNetworkMonitor()),
         )
         waitUntil("searching stage") { vm.uiState.value.stage == RideStage.Searching }
         waitUntil("socket live on private-ride.${booked.ride.id}") { vm.uiState.value.isLive }

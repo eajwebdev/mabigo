@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import ph.mabinay.mabigo.core.ui.AutoOfflineBanner
 import ph.mabinay.mabigo.core.designsystem.component.MabiButton
 import ph.mabinay.mabigo.core.designsystem.component.MabiButtonStyle
 import ph.mabinay.mabigo.core.designsystem.theme.MabiColors
@@ -119,6 +120,7 @@ class OfferViewModel @Inject constructor(
         val offer = _uiState.value.offer ?: return
         if (_uiState.value.accepting || _uiState.value.closedMessage != null) return
         _uiState.update { it.copy(accepting = true) }
+        store.silence()
         viewModelScope.launch {
             when (val r = rides.accept(offer.rideId)) {
                 is ApiResult.Success -> {
@@ -171,6 +173,7 @@ fun OfferRoute(onAccepted: (Long) -> Unit, onDone: () -> Unit, viewModel: OfferV
 fun OfferScreen(state: OfferUiState, onAccept: () -> Unit, onDecline: () -> Unit, onDismiss: () -> Unit) {
     val offer = state.offer
     Column(Modifier.fillMaxSize().background(MabiColors.Navy).statusBarsPadding().navigationBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        AutoOfflineBanner()
         if (offer == null) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = MabiColors.Pink) }
             return@Column

@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.mabigo.android.hilt)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.mabigo.android.secrets)
+    alias(libs.plugins.baselineprofile)
 }
 
 // Firebase (FCM) is optional until app-driver/google-services.json is added (see README).
@@ -18,6 +19,12 @@ android {
         versionCode = 2
         versionName = "0.8.0"
     }
+}
+
+baselineProfile {
+    // Generate on a real phone: ./gradlew :app-driver:generateBaselineProfile (API 28+ device).
+    // Until then src/main/baseline-prof.txt (hand-written) is compiled into the release build.
+    automaticGenerationDuringBuild = false
 }
 
 dependencies {
@@ -67,4 +74,6 @@ dependencies {
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+
+    baselineProfile(projects.baselineprofileDriver)
 }

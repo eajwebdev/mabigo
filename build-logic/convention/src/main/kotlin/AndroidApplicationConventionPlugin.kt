@@ -51,6 +51,14 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                     signingConfig = signingConfigs.getByName("debug")
                 }
             }
+            // Play App Bundle (prompt 10, APK size): one download per ABI and screen density.
+            // Language splits stay OFF so the Binisaya (values-ceb) strings are always installed,
+            // even on phones whose system language is English or Filipino.
+            bundle {
+                abi { enableSplit = true }
+                density { enableSplit = true }
+                language { enableSplit = false }
+            }
             packaging {
                 resources {
                     excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/versions/9/OSGI-INF/MANIFEST.MF")

@@ -34,5 +34,6 @@ include(":core:designsystem")
 include(":core:map")
 include(":core:ui")
 
-// Baseline Profile generator (targets :app-passenger)
+// Baseline Profile generators (:baselineprofile -> :app-passenger, :baselineprofile-driver -> :app-driver)
 include(":baselineprofile")
+include(":baselineprofile-driver")

@@ -195,7 +195,36 @@ that Reverb process mid-trip, checks the passenger keeps moving by polling, rest
 the tracker is live on the socket again. Env: `MABIGO_E2E_API`, `MABIGO_REVERB_KEY`, `MABIGO_PHP`,
 `MABIGO_API_DIR`, `MABIGO_TRACKING_HELPER` (scratch PHP script: sim-driver token + cleanup).
 
-## 8. Android 6 / older phones
+## 8. Safety, polish, sounds, Binisaya (prompt 10)
+
+| What | Where |
+| --- | --- |
+| SOS (both apps) | `core/ui/Sos.kt`: `SosHoldButton` (hold 2 s, progress ring; a tap only shows a hint; TalkBack double-tap-and-hold sends) and `SosScreen` (Sending… / Sent, "Call LGU hotline" from `GET /config` and "Call 911", ACTION_DIAL only). `core/network/SosSender.kt` posts `POST /rides/{id}/sos` with the current fix, else the last known one, else the driver position / pickup point, and keeps retrying while offline (in memory, app-wide scope; it does not survive the process being killed). Passenger: ride screen; driver: trip screen |
+| Share trip | Passenger ride screen, only while accepted / arrived / on trip and when the API returned `share_url` (`/t/{token}`); not shown on the ended screens |
+| Pickup verification | Passenger: 80 dp driver photo (Coil, decoded at that size) and the plate in large type; driver: passenger name in large type |
+| States | Shared `OfflineBanner` / `AutoOfflineBanner`, `GpsOffBanner`, `ErrorState` (retry), `EmptyState`, loading on every screen; driver trip now also has no-internet, GPS-off and load-error + retry |
+| Accessibility | `AccessibilityTest` (passenger) and `DriverAccessibilityTest` render the main screens at font scale 1.3 (`build/outputs/roborazzi/*_font130.png`) and fail on clipped text, touch targets under 48 dp and unlabelled controls |
+| Binisaya | `values-ceb/strings.xml` in `core/ui`, `app-passenger`, `app-driver`: main screens only, marked "DRAFT - for review by a native speaker at the LGU before release"; the rest falls back to English (lint `MissingTranslation` is a warning). EAJ credit texts are not translated |
+| Sounds | `res/raw/offer_ring.wav` and `res/raw/driver_found.wav`, synthesized (no samples, no copyright). Offer ring loops with vibration until Accept / Decline / closed / 20 s (`OfferRinger`); the chime plays once when a driver accepts. Both use the ringtone / notification streams, so silent and vibrate mode and Do Not Disturb are respected (no sound; vibration only in vibrate mode). The alarm stream is not used on purpose |
+| Privacy + Terms | `LegalLinks` on both About screens (ACTION_VIEW). URLs from `GET /config` (`privacy_url`, `terms_url`), built from the API base URL (`/privacy`, `/terms`) until the config loads |
+
+`LiveSosTest` (opt-in, app-passenger): passenger SOS (app code), driver SOS (same endpoint the
+driver app uses) and one passenger SOS raised offline, measured on `private-admin` (what the admin
+panel listens to) with a temporary admin; then it runs only that ride's queued `SendSms` jobs and
+reads the log SMS driver. Env: `MABIGO_E2E_API`, `MABIGO_REVERB_KEY`, `MABIGO_PHP`, `MABIGO_API_DIR`,
+`MABIGO_SOS_HELPER` (scratch PHP script; it sets a temporary LGU hotline and driver emergency
+contact and restores both in cleanup).
+
+## 9. Android 6 / older phones
+
+Release builds: R8 full mode (`android.enableR8.fullMode=true`), resource shrinking, App Bundle
+split by ABI and density (language split off so `values-ceb` is always installed), Coil with a
+10% memory cache, a 20 MB disk cache and images decoded at display size. Baseline Profiles:
+`app-*/src/main/baseline-prof.txt` (hand-written: startup + main screens) are compiled into every
+release build; the generators in `:baselineprofile` (passenger) and `:baselineprofile-driver`
+need a real phone (API 28+): `./gradlew :app-passenger:generateBaselineProfile` /
+`:app-driver:generateBaselineProfile`. Release network config allows HTTPS only (no cleartext);
+only debug builds allow http to the local API.
 
 An `MabiGo_API23` AVD (Android 6.0, google_apis x86) can be created from
 `system-images/android-23/google_apis/x86`. The Android emulator needs hardware acceleration on
@@ -208,7 +237,7 @@ Windows (enable **Windows Hypervisor Platform** or install the Android Emulator 
   DRIVER badge) from API 26; themed monochrome icon from API 33.
 - Production TLS: use a certificate chain trusted by Android 6/7 (not Let's Encrypt only). See the project brief.
 
-## 9. EAJ credit
+## 10. EAJ credit
 
 `PoweredByEAJ()` (footer) and `EajAboutCard()` (About screen) are in
 `core/designsystem/.../eaj/PoweredByEAJ.kt`. Tapping the EAJ logo or name always opens

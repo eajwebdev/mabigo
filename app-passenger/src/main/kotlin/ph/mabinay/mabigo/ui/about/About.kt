@@ -43,6 +43,9 @@ import ph.mabinay.mabigo.core.designsystem.eaj.EajAboutCard
 import ph.mabinay.mabigo.core.designsystem.eaj.PoweredByEAJ
 import ph.mabinay.mabigo.core.designsystem.theme.MabiColors
 import ph.mabinay.mabigo.core.designsystem.theme.MabiGoTheme
+import ph.mabinay.mabigo.core.model.MabiGoEnvironment
+import ph.mabinay.mabigo.core.ui.LegalLinks
+import ph.mabinay.mabigo.core.ui.LegalUrls
 import ph.mabinay.mabigo.core.ui.ScreenHeader
 import ph.mabinay.mabigo.core.ui.dial
 import ph.mabinay.mabigo.core.ui.openUrl
@@ -58,10 +61,11 @@ data class AboutUiState(
 )
 
 @HiltViewModel
-class AboutViewModel @Inject constructor(private val lookups: LookupRepository) : ViewModel() {
+class AboutViewModel @Inject constructor(private val lookups: LookupRepository, env: MabiGoEnvironment) : ViewModel() {
+    private val base = env.apiBaseUrl
     val uiState: StateFlow<AboutUiState> = lookups.config
-        .map { AboutUiState(privacyUrl = it.privacyUrl, termsUrl = it.termsUrl, lguHotline = it.lguHotline) }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, AboutUiState())
+        .map { AboutUiState(privacyUrl = LegalUrls.privacy(it.privacyUrl, base), termsUrl = LegalUrls.terms(it.termsUrl, base), lguHotline = it.lguHotline) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, AboutUiState(privacyUrl = LegalUrls.privacy(null, base), termsUrl = LegalUrls.terms(null, base)))
 
     init {
         viewModelScope.launch { lookups.refreshConfig() }
@@ -88,8 +92,7 @@ fun AboutScreen(state: AboutUiState, onBack: () -> Unit, onOpenMapPreview: () ->
             Text(stringResource(R.string.about_version, state.versionName, state.versionCode), style = MaterialTheme.typography.labelMedium, color = MabiColors.Slate)
             Text(stringResource(R.string.about_body), style = MaterialTheme.typography.bodyMedium, color = MabiColors.Ink, textAlign = TextAlign.Center)
             EajAboutCard()
-            state.privacyUrl?.let { url -> TextButton(onClick = { openUrl(context, url) }) { Text(stringResource(R.string.about_privacy)) } }
-            state.termsUrl?.let { url -> TextButton(onClick = { openUrl(context, url) }) { Text(stringResource(R.string.about_terms)) } }
+            if (state.privacyUrl != null && state.termsUrl != null) LegalLinks(state.privacyUrl, state.termsUrl)
             state.lguHotline?.let { h -> TextButton(onClick = { dial(context, h) }) { Text(stringResource(R.string.about_lgu_hotline, h)) } }
             if (state.showDevTools) {
                 Text(stringResource(R.string.home_dev_tools), style = MaterialTheme.typography.titleSmall, color = MabiColors.Slate)

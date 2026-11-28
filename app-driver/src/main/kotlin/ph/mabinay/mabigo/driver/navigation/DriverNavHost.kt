@@ -23,7 +23,7 @@ import ph.mabinay.mabigo.driver.ui.home.HomeRoute
 import ph.mabinay.mabigo.driver.ui.login.LoginRoute
 import ph.mabinay.mabigo.driver.ui.offer.OfferRoute
 import ph.mabinay.mabigo.driver.ui.photo.PhotoCaptureRoute
-import ph.mabinay.mabigo.driver.ui.profile.AboutScreen
+import ph.mabinay.mabigo.driver.ui.profile.AboutRoute
 import ph.mabinay.mabigo.driver.ui.profile.BatteryGuideRoute
 import ph.mabinay.mabigo.driver.ui.profile.ProfileRoute
 import ph.mabinay.mabigo.driver.ui.register.WizardRoute
@@ -101,7 +101,7 @@ fun DriverNavHost(openOffer: Boolean = false, onOfferOpened: () -> Unit = {}) {
                 onAbout = { nav.navigate(AboutDestination) },
             )
         }
-        composable<AboutDestination> { AboutScreen(onBack = { nav.popBackStack() }) }
+        composable<AboutDestination> { AboutRoute(onBack = { nav.popBackStack() }) }
         composable<BatteryGuideDestination> { BatteryGuideRoute(onDone = { nav.popBackStack() }) }
         if (BuildConfig.DEBUG) {
             composable<MapPreviewDestination> { MapPreviewRoute(onBack = { nav.popBackStack() }) }

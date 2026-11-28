@@ -53,7 +53,10 @@ import ph.mabinay.mabigo.core.network.model.DriverCardDto
 import ph.mabinay.mabigo.core.network.model.RideDto
 import ph.mabinay.mabigo.core.network.model.RidePointDto
 import ph.mabinay.mabigo.core.ui.ConnectionChip
+import ph.mabinay.mabigo.core.ui.AlertSounds
 import ph.mabinay.mabigo.core.ui.OfflineBanner
+import ph.mabinay.mabigo.core.ui.SosHoldButton
+import ph.mabinay.mabigo.core.ui.SosScreen
 import ph.mabinay.mabigo.core.ui.dial
 import ph.mabinay.mabigo.core.ui.shareText
 import ph.mabinay.mabigo.core.model.format.Peso
@@ -68,7 +71,14 @@ fun RideRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val camera = rememberMabiGoCameraState()
-    LaunchedEffect(Unit) { viewModel.events.collect { if (it == RideEvent.BookAgain) onBookAgain() } }
+    LaunchedEffect(Unit) {
+        viewModel.events.collect {
+            when (it) {
+                RideEvent.BookAgain -> onBookAgain()
+                RideEvent.DriverFound -> AlertSounds.playOnce(context, R.raw.driver_found)
+            }
+        }
+    }
     BackHandler(onBack = onBack)
 
     // Keep the important point in view: driver while tracking, else pickup.
@@ -87,7 +97,7 @@ fun RideRoute(
         onTurnOnGps = onTurnOnGps,
         onCall = { state.driver?.phone?.let { dial(context, it) } },
         onShare = { shareBody?.let { shareText(context, shareSubject, it) } },
-        onSos = viewModel::askSos,
+        onSos = viewModel::sendSos,
         onCancel = viewModel::askCancel,
         onRating = viewModel::onRatingChange,
         onComment = viewModel::onCommentChange,
@@ -115,7 +125,7 @@ fun RideRoute(
     )
 
     if (state.showCancelDialog) CancelRideDialog(onConfirm = viewModel::cancel, onDismiss = viewModel::dismissCancel)
-    SosDialogs(state.sos, onConfirm = viewModel::sendSos, onDismiss = viewModel::dismissSos)
+    SosScreen(state.sos, hotline = state.lguHotline, emergencyNumber = state.emergencyNumber, onClose = viewModel::closeSos)
 }
 
 @Composable
@@ -243,13 +253,17 @@ private fun SearchingPanel(state: RideUiState, onCancel: () -> Unit) {
     MabiButton(stringResource(R.string.searching_cancel), onClick = onCancel, style = MabiButtonStyle.Ghost, loading = state.cancelling, modifier = Modifier.fillMaxWidth())
 }
 
+/**
+ * Call / Share trip / SOS. Only shown while the ride is active (accepted -> on trip): the /t/{token}
+ * share link stops working when the ride ends, so Share is not offered on the ended screens.
+ */
 @Composable
-private fun ActionRow(onCall: () -> Unit, onShare: () -> Unit, onSos: () -> Unit, canCall: Boolean) {
+private fun ActionRow(onCall: () -> Unit, onShare: () -> Unit, onSos: () -> Unit, canCall: Boolean, canShare: Boolean) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         MabiButton(stringResource(R.string.ride_call), onClick = onCall, enabled = canCall, style = MabiButtonStyle.Dark, leadingIcon = DsR.drawable.ic_mabi_call, modifier = Modifier.weight(1f))
-        MabiButton(stringResource(R.string.ride_share), onClick = onShare, style = MabiButtonStyle.Ghost, leadingIcon = DsR.drawable.ic_mabi_share, modifier = Modifier.weight(1f))
+        MabiButton(stringResource(R.string.ride_share), onClick = onShare, enabled = canShare, style = MabiButtonStyle.Ghost, leadingIcon = DsR.drawable.ic_mabi_share, modifier = Modifier.weight(1f))
     }
-    MabiButton(stringResource(R.string.ride_sos), onClick = onSos, leadingIcon = DsR.drawable.ic_mabi_error, modifier = Modifier.fillMaxWidth())
+    SosHoldButton(onActivated = onSos, modifier = Modifier.fillMaxWidth())
 }
 
 @Composable
@@ -263,9 +277,10 @@ private fun TrackingPanel(state: RideUiState, onCall: () -> Unit, onShare: () ->
             else -> stringResource(R.string.tracking_on_the_way)
         },
     )
-    state.driver?.let { DriverCard(it) }
-    Text(stringResource(R.string.tracking_check_plate), style = MaterialTheme.typography.bodySmall, color = MabiColors.Slate)
-    ActionRow(onCall, onShare, onSos, canCall = state.driver?.phone != null)
+    // Pickup verification (prompt 10): big photo and plate while the driver comes / waits.
+    state.driver?.let { DriverCard(it, large = true) }
+    Text(stringResource(R.string.tracking_check_plate), style = MaterialTheme.typography.bodyMedium, color = MabiColors.Navy)
+    ActionRow(onCall, onShare, onSos, canCall = state.driver?.phone != null, canShare = state.canShare)
     MabiButton(stringResource(R.string.ride_cancel), onClick = onCancel, style = MabiButtonStyle.Ghost, loading = state.cancelling, modifier = Modifier.fillMaxWidth())
 }
 
@@ -277,7 +292,7 @@ private fun OnTripPanel(state: RideUiState, onCall: () -> Unit, onShare: () -> U
     )
     state.driver?.let { DriverCard(it) }
     TripSummary(state.ride)
-    ActionRow(onCall, onShare, onSos, canCall = state.driver?.phone != null)
+    ActionRow(onCall, onShare, onSos, canCall = state.driver?.phone != null, canShare = state.canShare)
 }
 
 @Composable

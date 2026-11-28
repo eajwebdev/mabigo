@@ -30,7 +30,10 @@ import ph.mabinay.mabigo.ui.home.HomeViewModel
 import ph.mabinay.mabigo.ui.ride.RideEvent
 import ph.mabinay.mabigo.ui.ride.RideStage
 import ph.mabinay.mabigo.ui.ride.RideViewModel
-import ph.mabinay.mabigo.ui.ride.SosState
+import ph.mabinay.mabigo.core.network.SosDelivery
+import ph.mabinay.mabigo.core.network.SosSender
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import ph.mabinay.mabigo.ui.welcome.WelcomeViewModel
 import ph.mabinay.mabigo.core.ui.UiText
 
@@ -130,6 +133,7 @@ class RideViewModelTest {
 
     private fun vm() = RideViewModel(
         SavedStateHandle(mapOf(RideViewModel.ARG_RIDE_ID to 7L)), tracker, rides, FakeLookups(), FakeLocation(fix = null), draft, FakeNetworkMonitor(),
+        SosSender(FakeNetworkMonitor(), CoroutineScope(main.dispatcher), listOf(1_000L)),
     ).also { it.clock = ph.mabinay.mabigo.ui.ride.Clock { 1_000_000L } }
 
     private fun emit(update: RideUpdate) {
@@ -187,12 +191,26 @@ class RideViewModelTest {
     fun `SOS falls back to the pickup point when GPS has no fix`() {
         val vm = vm()
         emit(RideUpdate.Snapshot(sampleRide(status = RideStatus.OnTrip)))
-        vm.askSos()
-        vm.sendSos()
+        vm.sendSos() // after the 2 s hold
         main.dispatcher.scheduler.runCurrent()
         val sos = vm.uiState.value.sos
-        assertTrue(sos is SosState.Sent)
-        assertEquals("911", (sos as SosState.Sent).emergency)
+        assertTrue(sos is SosDelivery.Sent)
+        assertEquals("911", (sos as SosDelivery.Sent).response.emergencyNumber)
+        assertEquals(GeoPoint(9.7296, 122.9237), rides.lastSosAt)
+        vm.closeSos()
+        main.dispatcher.scheduler.runCurrent()
+        assertEquals(SosDelivery.Idle, vm.uiState.value.sos)
+    }
+
+    @Test
+    fun `driver found plays the chime once`() {
+        val vm = vm()
+        val events = mutableListOf<RideEvent>()
+        kotlinx.coroutines.CoroutineScope(main.dispatcher).launch { vm.events.collect { events += it } }
+        emit(RideUpdate.Snapshot(sampleRide()))
+        emit(RideUpdate.StatusChanged(RideStatusChangedPayload(7, status = RideStatus.Accepted, driver = sampleDriver)))
+        emit(RideUpdate.StatusChanged(RideStatusChangedPayload(7, status = RideStatus.Arrived, driver = sampleDriver)))
+        assertEquals(listOf<RideEvent>(RideEvent.DriverFound), events)
     }
 }
 @OptIn(ExperimentalCoroutinesApi::class)

@@ -118,8 +118,11 @@ class FakeRides : RideRepository {
         return ApiResult.Success(sampleRide(id, RideStatus.Cancelled).copy(cancelledBy = "guest"))
     }
     override suspend fun rate(id: Long, score: Int, comment: String?): ApiResult<Unit> { rated = score to comment; return rateResult }
-    override suspend fun sos(id: Long, at: GeoPoint): ApiResult<SosResponse> =
-        ApiResult.Success(SosResponse(1, "Help is on the way.", "0917 000 0000", "911"))
+    var lastSosAt: GeoPoint? = null
+    override suspend fun sos(id: Long, at: GeoPoint): ApiResult<SosResponse> {
+        lastSosAt = at
+        return ApiResult.Success(SosResponse(1, "Help is on the way.", "0917 000 0000", "911"))
+    }
     override suspend fun fareEstimate(type: VehicleType, from: GeoPoint, to: GeoPoint): ApiResult<FareEstimateDto> =
         ApiResult.Success(FareEstimateDto(distanceKm = 2.5, fare = 45.0, fareLow = 40.0, fareHigh = 55.0))
     override suspend fun nearbyDriverCount(at: GeoPoint, type: VehicleType): ApiResult<Int> = ApiResult.Success(4)

@@ -45,6 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import ph.mabinay.mabigo.R
@@ -84,17 +85,33 @@ fun RadarPulse(modifier: Modifier = Modifier) {
     }
 }
 
-/** Driver card: initials avatar, name, LGU Verified badge, plate, vehicle, rating. */
+/**
+ * Driver card: photo (initials fallback), name, LGU Verified badge, plate, vehicle, rating.
+ * [large] = pickup verification (prompt 10): bigger photo and the plate in large type, so the
+ * passenger can check the right driver came.
+ */
 @Composable
-fun DriverCard(driver: DriverCardDto, modifier: Modifier = Modifier) {
-    Row(
-        modifier
-            .fillMaxWidth()
-            .background(MabiColors.White, RoundedCornerShape(18.dp))
-            .padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        PersonAvatar(photoUrl = driver.photoUrl, name = driver.name)
+fun DriverCard(driver: DriverCardDto, modifier: Modifier = Modifier, large: Boolean = false) {
+    Column(modifier.fillMaxWidth().background(MabiColors.White, RoundedCornerShape(18.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        DriverCardRow(driver, large)
+        if (large) {
+            driver.plate?.let { plate ->
+                Row(
+                    Modifier.fillMaxWidth().background(MabiColors.AmberTint, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.ride_plate_label), style = MaterialTheme.typography.labelLarge, color = MabiColors.Slate, modifier = Modifier.weight(1f))
+                    Text(plate, style = MaterialTheme.typography.headlineMedium, color = MabiColors.Navy, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DriverCardRow(driver: DriverCardDto, large: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        PersonAvatar(photoUrl = driver.photoUrl, name = driver.name, size = if (large) 80.dp else 52.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(driver.name ?: stringResource(R.string.ride_driver_default), style = MaterialTheme.typography.titleMedium, color = MabiColors.Navy)
@@ -107,7 +124,7 @@ fun DriverCard(driver: DriverCardDto, modifier: Modifier = Modifier) {
             if (vehicle.isNotBlank()) Text(vehicle, style = MaterialTheme.typography.bodySmall, color = MabiColors.Slate)
         }
         Column(horizontalAlignment = Alignment.End) {
-            driver.plate?.let {
+            driver.plate?.takeIf { !large }?.let {
                 Text(
                     it,
                     style = MaterialTheme.typography.titleSmall,
@@ -205,48 +222,6 @@ fun CancelRideDialog(onConfirm: (String?) -> Unit, onDismiss: () -> Unit) {
         confirmButton = { TextButton(onClick = { onConfirm(selected) }) { Text(stringResource(R.string.cancel_confirm), color = MabiColors.Danger) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel_keep)) } },
     )
-}
-
-@Composable
-fun SosDialogs(state: SosState, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    when (state) {
-        SosState.Idle -> Unit
-        SosState.Confirming, SosState.Sending -> AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.sos_title)) },
-            text = { Text(stringResource(R.string.sos_body)) },
-            confirmButton = {
-                TextButton(onClick = onConfirm, enabled = state == SosState.Confirming) {
-                    Text(stringResource(if (state == SosState.Sending) R.string.sos_sending else R.string.sos_send), color = MabiColors.Danger)
-                }
-            },
-            dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.action_cancel)) } },
-        )
-        is SosState.Sent -> AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.sos_sent_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(state.message ?: stringResource(R.string.sos_sent_body))
-                    state.hotline?.let { MabiButton(stringResource(R.string.sos_call_lgu, it), onClick = { dial(context, it) }, style = MabiButtonStyle.Dark) }
-                    MabiButton(stringResource(R.string.sos_call_emergency, state.emergency), onClick = { dial(context, state.emergency) })
-                }
-            },
-            confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.action_ok)) } },
-        )
-        is SosState.Failed -> AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.sos_failed_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(state.message.asString(), textAlign = TextAlign.Start)
-                    MabiButton(stringResource(R.string.sos_call_emergency, state.emergency), onClick = { dial(context, state.emergency) })
-                }
-            },
-            confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(UiR.string.action_ok)) } },
-        )
-    }
 }
 
 @Composable

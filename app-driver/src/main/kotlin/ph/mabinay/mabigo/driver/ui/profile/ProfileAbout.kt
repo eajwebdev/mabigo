@@ -47,12 +47,20 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import ph.mabinay.mabigo.core.ui.AutoOfflineBanner
 import ph.mabinay.mabigo.core.datastore.SettingsStore
 import ph.mabinay.mabigo.core.designsystem.brand.MabiGoLogoStacked
 import ph.mabinay.mabigo.core.designsystem.component.MabiButton
 import ph.mabinay.mabigo.core.designsystem.component.MabiButtonStyle
 import ph.mabinay.mabigo.core.designsystem.component.StatusChip
 import ph.mabinay.mabigo.core.designsystem.eaj.EajAboutCard
+import ph.mabinay.mabigo.core.database.repository.LookupRepository
+import ph.mabinay.mabigo.core.model.MabiGoEnvironment
+import ph.mabinay.mabigo.core.ui.LegalLinks
+import ph.mabinay.mabigo.core.ui.LegalUrls
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import ph.mabinay.mabigo.core.designsystem.eaj.PoweredByEAJ
 import ph.mabinay.mabigo.core.designsystem.theme.MabiColors
 import ph.mabinay.mabigo.core.designsystem.theme.MabiGoTheme
@@ -131,6 +139,7 @@ fun ProfileScreen(state: ProfileUiState, onBack: () -> Unit, onEdit: (WizardStep
     val s = state.self
     Column(Modifier.fillMaxSize().background(MabiColors.Background)) {
         ScreenHeader(stringResource(R.string.profile_title), onBack)
+        AutoOfflineBanner(modifier = Modifier.padding(horizontal = 16.dp))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (s == null) return@Column
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -171,8 +180,27 @@ private fun Section(title: String, lines: List<String?>, onEdit: () -> Unit) {
     }
 }
 
+/** About: version, EAJ credit, Privacy policy + Terms (prompt 10). */
+@HiltViewModel
+class AboutViewModel @Inject constructor(private val lookups: LookupRepository, env: MabiGoEnvironment) : ViewModel() {
+    private val base = env.apiBaseUrl
+    val links: StateFlow<Pair<String, String>> = lookups.config
+        .map { LegalUrls.privacy(it.privacyUrl, base) to LegalUrls.terms(it.termsUrl, base) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, LegalUrls.privacy(null, base) to LegalUrls.terms(null, base))
+
+    init {
+        viewModelScope.launch { lookups.refreshConfig() }
+    }
+}
+
 @Composable
-fun AboutScreen(onBack: () -> Unit) {
+fun AboutRoute(onBack: () -> Unit, viewModel: AboutViewModel = hiltViewModel()) {
+    val links by viewModel.links.collectAsStateWithLifecycle()
+    AboutScreen(onBack, links.first, links.second)
+}
+
+@Composable
+fun AboutScreen(onBack: () -> Unit, privacyUrl: String? = null, termsUrl: String? = null) {
     Column(Modifier.fillMaxSize().background(MabiColors.Background)) {
         ScreenHeader(stringResource(R.string.about_title), onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -180,6 +208,7 @@ fun AboutScreen(onBack: () -> Unit) {
             Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE), style = MaterialTheme.typography.labelMedium, color = MabiColors.Slate)
             Text(stringResource(R.string.about_body), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
             EajAboutCard()
+            if (privacyUrl != null && termsUrl != null) LegalLinks(privacyUrl, termsUrl)
         }
         Box(Modifier.navigationBarsPadding()) { PoweredByEAJ() }
     }
@@ -236,5 +265,5 @@ fun BatteryGuideRoute(onDone: () -> Unit, viewModel: BatteryGuideViewModel = hil
 @Preview(widthDp = 360, heightDp = 640)
 @Composable
 private fun AboutPreview() {
-    MabiGoTheme { AboutScreen {} }
+    MabiGoTheme { AboutScreen(onBack = {}, privacyUrl = "https://example.org/privacy", termsUrl = "https://example.org/terms") }
 }

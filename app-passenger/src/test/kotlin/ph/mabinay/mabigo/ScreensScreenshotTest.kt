@@ -236,7 +236,7 @@ class ScreensScreenshotTest {
 
     @Test
     fun about() {
-        compose.setContent { MabiGoTheme { AboutScreen(AboutUiState(privacyUrl = "https://mabigo.example/privacy", showDevTools = false), {}, {}, {}) } }
+        compose.setContent { MabiGoTheme { AboutScreen(AboutUiState(privacyUrl = "https://mabigo.example/privacy", termsUrl = "https://mabigo.example/terms", showDevTools = false), {}, {}, {}) } }
         compose.onNodeWithText("Visit us on Facebook").assertExists()
         compose.onNodeWithText("Privacy policy").assertExists()
         shot("about")

@@ -11,7 +11,8 @@ import org.junit.runner.RunWith
  * Generates the startup Baseline Profile for the passenger app (cold start on 1-2 GB phones).
  *
  * Run: ./gradlew :app-passenger:generateBaselineProfile   (needs a connected device / emulator, API 28+)
- * The result is written to app-passenger/src/release/generated/baselineProfiles/.
+ * The result is written to app-passenger/src/release/generated/baselineProfiles/ and merged with
+ * the hand-written app-passenger/src/main/baseline-prof.txt.
  */
 @RunWith(AndroidJUnit4::class)
 @LargeTest

@@ -7,6 +7,7 @@ import ph.mabinay.mabigo.core.model.RideStatus
 import ph.mabinay.mabigo.core.model.SpeedSample
 import ph.mabinay.mabigo.core.model.SpeedWindow
 import ph.mabinay.mabigo.core.model.VehicleType
+import ph.mabinay.mabigo.core.network.SosDelivery
 import ph.mabinay.mabigo.core.network.error.ApiError
 import ph.mabinay.mabigo.core.network.model.DriverCardDto
 import ph.mabinay.mabigo.core.network.model.RideDto
@@ -47,13 +48,6 @@ enum class RideStage {
     }
 }
 
-sealed interface SosState {
-    data object Idle : SosState
-    data object Confirming : SosState
-    data object Sending : SosState
-    data class Sent(val message: String?, val hotline: String?, val emergency: String) : SosState
-    data class Failed(val message: UiText, val emergency: String) : SosState
-}
 
 data class RideUiState(
     val rideId: Long,
@@ -87,11 +81,15 @@ data class RideUiState(
     val ratingComment: String = "",
     val ratingSubmitting: Boolean = false,
     val rated: Boolean = false,
-    val sos: SosState = SosState.Idle,
+    /** SOS for this ride (prompt 10): Sending (queued while offline) -> Sent / Failed. */
+    val sos: SosDelivery = SosDelivery.Idle,
     val lguHotline: String? = null,
     val emergencyNumber: String = "911",
 ) {
     val stage: RideStage get() = RideStage.of(status)
+
+    /** Share trip only while the ride is active and the API gave a /t/{token} link. */
+    val canShare: Boolean get() = stage.isTracking && ride?.shareUrl != null
 
     val secondsSinceUpdate: Long?
         get() = lastLocationAtMillis?.let { ((nowMillis - it) / 1000).coerceAtLeast(0) }

@@ -59,6 +59,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ph.mabinay.mabigo.core.ui.AutoOfflineBanner
 import ph.mabinay.mabigo.core.designsystem.R as DsR
 import ph.mabinay.mabigo.core.designsystem.component.MabiButton
 import ph.mabinay.mabigo.core.designsystem.component.MabiButtonStyle
@@ -199,11 +200,12 @@ fun PhotoCaptureScreen(
 ) {
     Column(Modifier.fillMaxSize().background(MabiColors.Background)) {
         ScreenHeader(stringResource(documentLabelRes(state.type)), onBack)
+        AutoOfflineBanner(modifier = Modifier.padding(horizontal = 16.dp))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(stringResource(documentGuideRes(state.type)), style = MaterialTheme.typography.bodyMedium, color = MabiColors.Ink)
             // On-screen guide frame (over the photo once taken).
             Box(Modifier.fillMaxWidth().aspectRatio(0.75f).clip(RoundedCornerShape(18.dp)).background(MabiColors.Navy), contentAlignment = Alignment.Center) {
-                if (preview != null) Image(preview.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                if (preview != null) Image(preview.asImageBitmap(), stringResource(R.string.photo_preview_cd), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 GuideFrame(documentFrameRatio(state.type))
                 if (preview == null) Text(stringResource(R.string.photo_frame_hint), color = MabiColors.Muted, style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp))

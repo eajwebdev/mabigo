@@ -22,6 +22,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -36,6 +39,7 @@ import ph.mabinay.mabigo.core.designsystem.component.MabiButtonStyle
 import ph.mabinay.mabigo.core.designsystem.component.NoInternetBanner
 import ph.mabinay.mabigo.core.designsystem.theme.MabiColors
 import ph.mabinay.mabigo.core.designsystem.theme.MabiGoTheme
+import ph.mabinay.mabigo.core.network.ConnectivityNetworkMonitor
 
 /** Navy title bar with a back arrow, used by the secondary screens. */
 @Composable
@@ -54,6 +58,22 @@ fun ScreenHeader(title: String, onBack: () -> Unit, modifier: Modifier = Modifie
         Text(title, style = MaterialTheme.typography.titleLarge, color = MabiColors.White)
     }
 }
+
+/**
+ * Phone connectivity for screens whose ViewModel does not track it (prompt 10 state audit):
+ * the same callback as NetworkMonitor, collected while the screen is shown.
+ */
+@Composable
+fun rememberIsOnline(): Boolean {
+    val context = LocalContext.current.applicationContext
+    val flow = remember(context) { ConnectivityNetworkMonitor(context).isOnline }
+    val online by flow.collectAsState(initial = true)
+    return online
+}
+
+/** [OfflineBanner] that watches connectivity itself. */
+@Composable
+fun AutoOfflineBanner(onRetry: () -> Unit = {}, modifier: Modifier = Modifier) = OfflineBanner(rememberIsOnline(), onRetry, modifier)
 
 /** "No internet" banner shown while offline (every screen). */
 @Composable

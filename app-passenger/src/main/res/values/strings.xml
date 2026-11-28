@@ -93,7 +93,6 @@
     <string name="ride_driver_rating">%1$.1f (%2$d)</string>
     <string name="ride_call">Call driver</string>
     <string name="ride_share">Share trip</string>
-    <string name="ride_sos">SOS</string>
     <string name="ride_cancel">Cancel ride</string>
     <string name="ride_share_subject">My MabiGo ride</string>
     <string name="ride_share_text">I\'m on a MabiGo ride. Follow my trip live: %1$s</string>
@@ -107,6 +106,7 @@
     <string name="tracking_on_the_way">Your driver is coming to the pickup point.</string>
     <string name="tracking_arrived_title">Your driver is here</string>
     <string name="tracking_arrived_body">Please go to the pickup point.</string>
+    <string name="ride_plate_label">Plate number</string>
     <string name="tracking_check_plate">Always check that the plate number matches before riding.</string>
 
     <string name="ontrip_title">On the way</string>
@@ -143,16 +143,6 @@
     <string name="cancel_confirm">Cancel ride</string>
     <string name="cancel_keep">Keep ride</string>
 
-    <string name="sos_title">Send SOS?</string>
-    <string name="sos_body">The LGU of Mabinay will get your location and this ride\'s details right away.</string>
-    <string name="sos_send">Send SOS</string>
-    <string name="sos_sending">Sending…</string>
-    <string name="sos_sent_title">Help is on the way</string>
-    <string name="sos_sent_body">The LGU has been alerted.</string>
-    <string name="sos_failed_title">SOS not sent</string>
-    <string name="sos_no_location">Your location is not available. Call for help directly.</string>
-    <string name="sos_call_lgu">Call the LGU (%1$s)</string>
-    <string name="sos_call_emergency">Call %1$s</string>
 
     <!-- History -->
     <string name="history_title">My trips</string>
@@ -178,8 +168,6 @@
     <string name="about_title">About</string>
     <string name="about_version">Version %1$s (%2$d)</string>
     <string name="about_body">MabiGo connects residents of Mabinay with LGU-registered habal-habal and pedicab drivers.</string>
-    <string name="about_privacy">Privacy policy</string>
-    <string name="about_terms">Terms of use</string>
     <string name="about_lgu_hotline">LGU hotline: %1$s</string>
 
     <!-- Notifications -->

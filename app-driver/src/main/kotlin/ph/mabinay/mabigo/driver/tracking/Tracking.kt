@@ -215,7 +215,8 @@ class OnlineModeStore @Inject constructor(private val dataStore: DataStore<Prefe
 }
 
 /** The offer currently shown (from Reverb, FCM or GET /driver/offers/current). */
-data class OfferState(val offer: OfferDto, val receivedAtMillis: Long, val closedReason: String? = null)
+/** [silenced]: the driver tapped Accept, so the ring stops while the API answers. */
+data class OfferState(val offer: OfferDto, val receivedAtMillis: Long, val closedReason: String? = null, val silenced: Boolean = false)
 
 @Singleton
 class OfferStore @Inject constructor() {
@@ -228,6 +229,8 @@ class OfferStore @Inject constructor() {
 
     /** RideTaken / RideOfferClosed for the offer on screen. */
     fun close(rideId: Long, reason: String?) = _current.update { s -> if (s?.offer?.rideId == rideId) s.copy(closedReason = reason ?: "closed") else s }
+
+    fun silence() = _current.update { it?.copy(silenced = true) }
 
     fun clear() { _current.value = null }
 }
