@@ -5,10 +5,12 @@ namespace App\Services;
 use App\Enums\DriverStatus;
 use App\Events\DriverStatusChanged;
 use App\Events\DriverSubmitted;
+use App\Events\DriverWentOffline;
 use App\Models\Driver;
 use App\Models\DriverStatusLog;
 use App\Models\User;
 use App\Notifications\DriverSubmittedNotification;
+use App\Support\Realtime;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 
@@ -22,6 +24,7 @@ class DriverStatusService
     public function change(Driver $driver, DriverStatus $to, ?string $reason = null, ?User $by = null, bool $notifyDriver = true): Driver
     {
         $from = $driver->status;
+        $wasOnline = $driver->is_online;
 
         DB::transaction(function () use ($driver, $from, $to, $reason, $by) {
             $attributes = [
@@ -62,6 +65,10 @@ class DriverStatusService
         }
 
         DriverStatusChanged::dispatch($driver->fresh(), $from, $to);
+
+        if ($wasOnline && $to !== DriverStatus::Approved) {
+            Realtime::send(new DriverWentOffline($driver, $to->value));
+        }
 
         return $driver;
     }

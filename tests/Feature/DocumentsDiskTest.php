@@ -44,7 +44,7 @@ it('rejects a signed document request from a guest', function () {
     Storage::disk('documents')->put('drivers/1/license-front.jpg', 'fake-image');
 
     $this->get(DocumentUrl::temporary('drivers/1/license-front.jpg'))
-        ->assertRedirect('/login');
+        ->assertRedirect('/admin/login');
 });
 
 it('rejects an expired document link', function () {

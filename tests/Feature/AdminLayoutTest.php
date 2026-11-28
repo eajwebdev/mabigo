@@ -1,11 +1,14 @@
 <?php
 
+use App\Models\User;
+
 beforeEach(function () {
     $this->withoutVite();
 });
 
 it('shows the MabiGo logo in the admin layout', function () {
-    $this->get('/admin')
+    $this->actingAs(User::factory()->admin()->create())
+        ->get('/admin')
         ->assertOk()
         ->assertSee('images/mabigo/mabigo-logo-horizontal-notag.svg', false)
         ->assertSee('alt="MabiGo"', false)
@@ -13,7 +16,7 @@ it('shows the MabiGo logo in the admin layout', function () {
 });
 
 it('shows the EAJ credit footer linking to the Facebook page in a new tab', function () {
-    $html = $this->get('/admin')->assertOk()->getContent();
+    $html = $this->actingAs(User::factory()->admin()->create())->get('/admin')->assertOk()->getContent();
 
     expect($html)
         ->toContain('href="https://www.facebook.com/eajwebdev"')

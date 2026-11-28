@@ -1,22 +1,53 @@
 <?php
 
 use App\Http\Controllers\Admin\DocumentController;
-use App\Livewire\Admin\Dashboard;
+use App\Http\Controllers\Admin\MapDataController;
+use App\Livewire\Admin;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/admin');
 
 Route::prefix('admin')->name('admin.')->group(function () {
-    Route::get('/', Dashboard::class)->name('dashboard');
+    Route::get('/login', Admin\Auth\Login::class)->middleware('guest')->name('login');
 
-    // Placeholder sign-in page; the real Livewire login is built in Prompt 04.
-    Route::view('/login', 'admin.login')->name('login');
+    Route::post('/logout', function (Request $request) {
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
-    // Private driver documents: signed URL + signed-in user required.
-    Route::get('/documents/{path}', DocumentController::class)
-        ->where('path', '.*')
-        ->middleware(['auth', 'signed'])
-        ->name('documents.show');
+        return redirect()->route('admin.login');
+    })->name('logout');
+
+    Route::middleware('admin')->group(function () {
+        Route::get('/', Admin\Dashboard::class)->name('dashboard');
+        Route::get('/approvals', Admin\Approvals\Queue::class)->name('approvals');
+        Route::get('/approvals/{driver}', Admin\Approvals\Review::class)->name('approvals.review');
+        Route::get('/drivers', Admin\Drivers\Index::class)->name('drivers');
+        Route::get('/drivers/{driver}', Admin\Drivers\Show::class)->name('drivers.show');
+        Route::get('/live-map', Admin\LiveMap::class)->name('live-map');
+        Route::get('/history', Admin\DriverHistory::class)->name('history');
+        Route::get('/rides', Admin\Rides\Index::class)->name('rides');
+        Route::get('/rides/{ride}', Admin\Rides\Show::class)->name('rides.show');
+        Route::get('/sos', Admin\SosAlerts::class)->name('sos');
+        Route::get('/reports', Admin\ReportsAndBlocks::class)->name('reports');
+        Route::get('/fares', Admin\FareMatrixPage::class)->name('fares');
+        Route::get('/settings', Admin\SettingsPage::class)->name('settings');
+        Route::get('/admins', Admin\Admins::class)->middleware('admin:super')->name('admins');
+        Route::view('/about', 'admin.about')->name('about');
+
+        // JSON for the map pages (session-authenticated)
+        Route::get('/data/live/drivers', [MapDataController::class, 'liveDrivers'])->name('data.live');
+        Route::get('/data/live/drivers/{driver}', [MapDataController::class, 'liveDriver'])->name('data.live.driver');
+        Route::get('/history/export', [MapDataController::class, 'exportHistory'])->name('history.export');
+
+        // Private driver documents: admin session + short-lived signed URL.
+        Route::get('/documents/{path}', DocumentController::class)
+            ->where('path', '.*')
+            ->middleware('signed')
+            ->name('documents.show');
+    });
 });
 
 // Laravel's auth middleware redirects guests to the route named "login".

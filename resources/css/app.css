@@ -3,6 +3,7 @@
 @import '@fontsource/poppins/latin-600.css';
 @import '@fontsource/poppins/latin-700.css';
 @import 'tailwindcss';
+@plugin '@tailwindcss/forms';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../vendor/livewire/livewire/src/**/*.blade.php';
@@ -22,3 +23,9 @@
     --color-slate-brand: #64748b;
     --color-success: #22c55e;
 }
+
+/* Map markers (Leaflet divIcon) */
+.mabi-marker { background: transparent; border: 0; }
+.mabi-marker svg { display: block; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.35)); }
+[x-cloak] { display: none !important; }
+

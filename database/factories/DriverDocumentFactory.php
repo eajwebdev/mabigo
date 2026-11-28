@@ -29,7 +29,7 @@ class DriverDocumentFactory extends Factory
     {
         return $this->state(fn (array $attrs) => [
             'type' => $type,
-            'path' => 'drivers/'.($attrs['driver_id'] instanceof Driver ? $attrs['driver_id']->id : 'demo').'/'.$type->value.'.jpg',
+            'path' => 'drivers/'.($attrs['driver_id'] instanceof Driver ? $attrs['driver_id']->id : (is_numeric($attrs['driver_id']) ? $attrs['driver_id'] : 'demo')).'/'.$type->value.'.jpg',
         ]);
     }
 

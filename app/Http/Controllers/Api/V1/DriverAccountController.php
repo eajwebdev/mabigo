@@ -39,7 +39,7 @@ class DriverAccountController extends Controller
     public function updateProfile(DriverProfileRequest $request): DriverSelfResource
     {
         $driver = $this->driver($request);
-        $licenseWasExpired = $driver->license_expires_at !== null && $driver->licenseExpired();
+        $licenseWasExpired = $driver->license_expires_at !== null && $driver->license_expires_at->lte(today());
 
         $driver->fill($request->driverAttributes());
 
@@ -73,7 +73,7 @@ class DriverAccountController extends Controller
 
         $driver = $this->driver($request);
         $type = DocumentType::from($data['type']);
-        $licenseWasExpired = $driver->license_expires_at !== null && $driver->licenseExpired();
+        $licenseWasExpired = $driver->license_expires_at !== null && $driver->license_expires_at->lte(today());
         $disk = Storage::disk(config('mabigo.documents_disk'));
 
         $jpeg = $images->toJpeg($request->file('file'));

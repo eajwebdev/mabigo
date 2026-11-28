@@ -50,15 +50,29 @@ php artisan storage:link
 npm run build                 # or: npm run dev while editing the admin panel
 ```
 
-## Run it (3 terminals)
+## Run it (4 terminals)
 
 ```bash
 php artisan serve             # http://localhost:8000  (admin at /admin)
 php artisan reverb:start      # WebSocket server on :8080
-php artisan queue:work        # background jobs
+php artisan queue:work        # background jobs (SMS, push, broadcasts)
+php artisan schedule:work     # daily license check, retention, stale drivers
 ```
 
 Check: `GET http://localhost:8000/api/v1/health` returns `{"status":"ok","time":"..."}`.
+
+First admin: set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env`, then `php artisan db:seed --class=SuperAdminSeeder`.
+`php artisan migrate:fresh --seed` also adds demo drivers and rides when `APP_ENV=local`.
+
+### Try the Live Map without phones
+
+```bash
+php artisan mabigo:simulate-drivers          # 10 fake drivers move around Mabinay (Ctrl+C to stop)
+php artisan mabigo:simulate-drivers --stop   # set them offline
+```
+
+Maps use Google Maps when `GOOGLE_MAPS_JS_KEY` is set; without a key the admin panel falls back to
+OpenStreetMap so it still works during development.
 
 ## Tests
 

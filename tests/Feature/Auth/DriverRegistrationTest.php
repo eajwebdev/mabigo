@@ -284,6 +284,6 @@ it('never exposes document files through a public URL', function () {
 
     $this->get('/storage/'.$path)->assertNotFound();
     $this->get('/'.$path)->assertNotFound();
-    $this->get('/admin/documents/'.$path)->assertForbidden(); // unsigned URL: refused even when signed in
+    $this->get('/admin/documents/'.$path)->assertRedirect('/admin/login'); // drivers never reach the admin document route
     expect($this->getJson('/api/v1/driver/me')->getContent())->not->toContain($path);
 });

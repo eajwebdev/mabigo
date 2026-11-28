@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\ApiExceptionRenderer;
+use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureApprovedDriver;
 use App\Http\Middleware\EnsureDriver;
 use App\Http\Middleware\EnsureGuestActive;
@@ -23,7 +24,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'guest.active' => EnsureGuestActive::class,
             'driver' => EnsureDriver::class,
             'driver.approved' => EnsureApprovedDriver::class,
+            'admin' => EnsureAdmin::class,
         ]);
+        $middleware->redirectUsersTo(fn () => route('admin.dashboard'));
     })
     ->withExceptions(function (Exceptions $exceptions) {
         // Every API error uses { message, errors, code }.
