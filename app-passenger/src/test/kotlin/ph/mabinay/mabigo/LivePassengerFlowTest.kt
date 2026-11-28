@@ -48,6 +48,7 @@ import ph.mabinay.mabigo.core.realtime.SanctumChannelAuthorizer
 import ph.mabinay.mabigo.core.realtime.ride.ApiRideFetcher
 import ph.mabinay.mabigo.core.realtime.ride.DefaultRideTracker
 import ph.mabinay.mabigo.core.realtime.ride.RideTracker
+import ph.mabinay.mabigo.core.realtime.ride.RideTrackerConfig
 import ph.mabinay.mabigo.core.realtime.ride.RideUpdate
 import ph.mabinay.mabigo.data.BookingDraftStore
 import ph.mabinay.mabigo.data.BookingRequest
@@ -120,7 +121,7 @@ class LivePassengerFlowTest {
         val realtime = PusherRealtimeClient(env, SanctumChannelAuthorizer(http, env), FakeNetworkMonitor())
         val updates = Collections.synchronizedList(mutableListOf<RideUpdate>())
         val tracker = object : RideTracker {
-            val real = DefaultRideTracker(realtime, ApiRideFetcher(api), json)
+            val real = DefaultRideTracker(realtime, ApiRideFetcher(api), json, RideTrackerConfig())
             override fun track(rideId: Long): Flow<RideUpdate> = real.track(rideId).onEach { u ->
                 updates += u
                 note("update ${u.describe()}")

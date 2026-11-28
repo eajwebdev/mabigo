@@ -19,6 +19,7 @@ import ph.mabinay.mabigo.ui.ride.RideUiState
 import ph.mabinay.mabigo.util.BookingFailure
 import ph.mabinay.mabigo.core.model.format.Peso
 import ph.mabinay.mabigo.core.model.format.PhPhone
+import ph.mabinay.mabigo.core.ui.ConnectionStatus
 import ph.mabinay.mabigo.core.ui.UiText
 
 class BookingFailureTest {
@@ -101,5 +102,47 @@ class RideReducerTest {
     fun `completed ride already rated is not asked again`() {
         val done = sampleRide(status = RideStatus.Completed).copy(canRate = false)
         assertTrue(RideReducer.reduce(base, RideUpdate.Snapshot(done), now).rated)
+    }
+
+    // ---- prompt 09: connection chip, marker smoothing input, ETA ----
+
+    @Test
+    fun `points with accuracy over 100 m are ignored`() {
+        val tracking = base.copy(status = RideStatus.Accepted, driverPosition = GeoPoint(9.73, 122.92), lastLocationAtMillis = now - 10_000)
+        val bad = RideReducer.reduce(tracking, RideUpdate.DriverMoved(DriverLocationPayload(lat = 9.80, lng = 122.99, accuracy = 150.0)), now)
+        assertEquals(GeoPoint(9.73, 122.92), bad.driverPosition)
+        assertEquals("still counts as contact for the chip", now, bad.lastContactMillis)
+        val ok = RideReducer.reduce(tracking, RideUpdate.DriverMoved(DriverLocationPayload(lat = 9.731, lng = 122.92, accuracy = 12.0)), now)
+        assertEquals(GeoPoint(9.731, 122.92), ok.driverPosition)
+        val poll = sampleRide(status = RideStatus.Accepted, driver = sampleDriver).copy(driverLocation = DriverLocationDto(9.9, 122.9, accuracy = 300.0, ageSeconds = 1))
+        assertEquals(GeoPoint(9.73, 122.92), RideReducer.reduce(tracking, RideUpdate.Snapshot(poll), now).driverPosition)
+    }
+
+    @Test
+    fun `connection chip follows socket, network and last update`() {
+        val polled = RideReducer.reduce(base, RideUpdate.Snapshot(sampleRide()), now)
+        assertEquals(ConnectionStatus.Reconnecting, polled.connection)
+        assertEquals(ConnectionStatus.Live, RideReducer.reduce(polled, RideUpdate.Live(true), now).connection)
+        assertEquals(ConnectionStatus.Offline(40), polled.copy(isOnline = false, nowMillis = now + 40_000).connection)
+    }
+
+    @Test
+    fun `ETA uses the server value while fresh, then the live position`() {
+        // pickup is sampleRide's (9.7296, 122.9237); driver 2 km south
+        val ride = sampleRide(status = RideStatus.Accepted, driver = sampleDriver).copy(etaMinutes = 9)
+        val fromServer = RideReducer.reduce(base, RideUpdate.Snapshot(ride), now)
+        assertEquals(9, fromServer.etaMinutes)
+        val driverAt = GeoPoint(9.7296 - 2_000 / 111_195.0, 122.9237)
+        val moved = RideReducer.reduce(
+            fromServer,
+            RideUpdate.DriverMoved(DriverLocationPayload(lat = driverAt.latitude, lng = driverAt.longitude, speed = 10.0)),
+            now + 1_000,
+        )
+        // 2 km x 1.4 = 2.8 km at 36 km/h (10 m/s average) = 4.7 -> 5
+        assertEquals(5, moved.etaMinutes)
+        // standing still: never slower than 15 km/h for habal-habal -> 2.8 / 15 * 60 = 11.2 -> 12
+        val stopped = RideReducer.reduce(fromServer, RideUpdate.DriverMoved(DriverLocationPayload(lat = driverAt.latitude, lng = driverAt.longitude, speed = 0.0)), now + 1_000)
+        assertEquals(12, stopped.etaMinutes)
+        assertEquals(null, moved.copy(status = RideStatus.Arrived).etaMinutes)
     }
 }

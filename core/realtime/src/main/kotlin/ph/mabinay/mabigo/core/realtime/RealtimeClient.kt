@@ -66,7 +66,8 @@ class PusherRealtimeClient @Inject constructor(
 ) : RealtimeClient {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val backoff = ExponentialBackoff()
+    // Capped at 15 s so the apps are back on the socket soon after Reverb returns (prompt 09).
+    private val backoff = ExponentialBackoff(maxMs = 15_000)
     private val lock = Any()
 
     private val _state = MutableStateFlow<RealtimeConnectionState>(RealtimeConnectionState.Idle)

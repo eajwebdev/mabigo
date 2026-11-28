@@ -18,9 +18,11 @@ import com.google.maps.android.compose.MarkerState
 import ph.mabinay.mabigo.core.model.GeoPoint
 
 /**
- * Driver marker that glides to each new position over [durationMillis] (~1 s, matching the
- * driver's on-trip update rate) and rotates to [bearing]. When [bearing] is null the heading is
- * computed from the movement. Jumps larger than [snapDistanceMeters] are applied instantly.
+ * Driver marker that glides between positions and rotates to [bearing] (null = heading from the
+ * movement). Follows [MarkerSmoothing]: the glide lasts as long as the gap between the two fixes
+ * (0.4-3 s), and a jump of more than 500 m in under 5 s snaps without animation.
+ * [recordedAtMillis] is when the fix was taken (null = now). Filter out fixes with accuracy
+ * worse than 100 m before passing them ([MarkerSmoothing.isUsable]).
  */
 @Composable
 @GoogleMapComposable
@@ -28,34 +30,42 @@ fun AnimatedDriverMarker(
     position: GeoPoint,
     bearing: Float?,
     title: String? = null,
+    recordedAtMillis: Long? = null,
     @DrawableRes iconRes: Int = R.drawable.map_driver_marker,
-    durationMillis: Int = 1_000,
-    snapDistanceMeters: Double = 2_000.0,
+    animate: Boolean = true,
     zIndex: Float = 3f,
 ) {
     val markerState = remember { MarkerState(position.toLatLng()) }
     var rendered by remember { mutableStateOf(position) }
+    var lastFix by remember { mutableStateOf<MarkerSmoothing.Fix?>(null) }
     var rotation by remember { mutableFloatStateOf(bearing ?: 0f) }
 
     LaunchedEffect(position, bearing) {
+        val fix = MarkerSmoothing.Fix(position, recordedAtMillis ?: System.currentTimeMillis())
+        val move = if (animate) MarkerSmoothing.move(lastFix, fix) else MarkerSmoothing.Move.Snap
+        lastFix = fix
         val start = rendered
         val startRotation = rotation
         val distance = MarkerMath.distanceMeters(start, position)
         val targetRotation = bearing
             ?: if (distance > MIN_MOVE_FOR_HEADING_M) MarkerMath.bearingDegrees(start, position) else startRotation
 
-        if (distance > snapDistanceMeters || durationMillis <= 0) {
-            rendered = position
-            markerState.position = position.toLatLng()
-            rotation = targetRotation
-            return@LaunchedEffect
-        }
-        val progress = Animatable(0f)
-        progress.animateTo(1f, tween(durationMillis, easing = LinearEasing)) {
-            val p = MarkerMath.lerp(start, position, value)
-            rendered = p
-            markerState.position = p.toLatLng()
-            rotation = MarkerMath.lerpRotation(startRotation, targetRotation, value)
+        when (move) {
+            MarkerSmoothing.Move.Snap -> {
+                rendered = position
+                markerState.position = position.toLatLng()
+                rotation = targetRotation
+            }
+            is MarkerSmoothing.Move.Animate -> {
+                // Starts from where the marker is drawn now, so a new fix mid-glide never jumps back.
+                val progress = Animatable(0f)
+                progress.animateTo(1f, tween(move.durationMillis, easing = LinearEasing)) {
+                    val p = MarkerMath.lerp(start, position, value)
+                    rendered = p
+                    markerState.position = p.toLatLng()
+                    rotation = MarkerMath.lerpRotation(startRotation, targetRotation, value)
+                }
+            }
         }
     }
 

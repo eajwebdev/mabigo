@@ -179,7 +179,23 @@ second driver) -> 2-minute offline queue -> document rejection -> license expiry
 It needs `MABIGO_E2E_API`, `MABIGO_REVERB_KEY`, `MABIGO_PHP`, `MABIGO_API_DIR` and `MABIGO_HELPER`
 (a scratch PHP script that calls `DriverApprovalService`; not part of either repo).
 
-## 7. Android 6 / older phones
+## 7. Tracking reliability (prompt 09)
+
+| What | Where |
+| --- | --- |
+| Connection chip "Live" / "Reconnecting…" / "Offline: last updated 40 s ago" | `core/ui/ConnectionChip.kt` (`ConnectionStatus.of(isLive, isOnline, lastUpdateAge)`): passenger ride screen, driver Home (online) and Trip |
+| Fallback ladder Reverb -> polling -> FCM | `DefaultRideTracker`: socket while connected + subscribed; `GET /rides/{id}` every 5 s while not (stops again after the re-subscribe); while live it still refreshes after 10 s without socket events (the API skips broadcasts for 30 s after a Reverb failure) and every 30 s. FCM pushes call `RideRefreshSignals.ping(rideId)`. Socket reconnect backoff is capped at 15 s |
+| Driver offers without the socket | `OfferFallbackPoller` in `DriverLocationService`: `GET /driver/offers/current` every 5 s while online + idle and the socket is down (and 35 s after it reconnects); the trip screen uses the same `RideTracker`, so passenger cancels arrive by polling too |
+| Marker smoothing | `core/map/MarkerSmoothing.kt` + `AnimatedDriverMarker`: glide over the time between fixes (0.4-3 s), snap when a jump is > 500 m in < 5 s, ignore accuracy > 100 m |
+| ETA "about N min" | `core/model/Eta.kt`: straight line x 1.4 / average speed of the last 60 s (min 15 km/h habal-habal, 8 km/h pedicab); the server's `eta_minutes` while fresh (< 15 s and no newer position), else computed locally |
+
+`LiveTrackingFallbackTest` (opt-in, app-passenger) is the prompt 09 acceptance test: with the API
+running and nothing on port 8080 it starts Reverb itself, books a ride for the simulated driver, kills
+that Reverb process mid-trip, checks the passenger keeps moving by polling, restarts Reverb and checks
+the tracker is live on the socket again. Env: `MABIGO_E2E_API`, `MABIGO_REVERB_KEY`, `MABIGO_PHP`,
+`MABIGO_API_DIR`, `MABIGO_TRACKING_HELPER` (scratch PHP script: sim-driver token + cleanup).
+
+## 8. Android 6 / older phones
 
 An `MabiGo_API23` AVD (Android 6.0, google_apis x86) can be created from
 `system-images/android-23/google_apis/x86`. The Android emulator needs hardware acceleration on
@@ -192,7 +208,7 @@ Windows (enable **Windows Hypervisor Platform** or install the Android Emulator 
   DRIVER badge) from API 26; themed monochrome icon from API 33.
 - Production TLS: use a certificate chain trusted by Android 6/7 (not Let's Encrypt only). See the project brief.
 
-## 8. EAJ credit
+## 9. EAJ credit
 
 `PoweredByEAJ()` (footer) and `EajAboutCard()` (About screen) are in
 `core/designsystem/.../eaj/PoweredByEAJ.kt`. Tapping the EAJ logo or name always opens

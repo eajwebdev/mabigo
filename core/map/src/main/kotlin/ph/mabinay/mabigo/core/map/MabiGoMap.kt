@@ -39,6 +39,8 @@ data class DriverMarker(
     /** GPS bearing; null = derive from movement. */
     val bearing: Float?,
     val title: String? = null,
+    /** When the position was recorded (ms); null = when it reached the app. Drives smoothing. */
+    val recordedAtMillis: Long? = null,
 )
 
 object MabiGoMapDefaults {
@@ -154,7 +156,7 @@ fun MabiGoMap(
 
         drivers.forEach { driver ->
             key(driver.id) {
-                AnimatedDriverMarker(position = driver.position, bearing = driver.bearing, title = driver.title)
+                AnimatedDriverMarker(position = driver.position, bearing = driver.bearing, title = driver.title, recordedAtMillis = driver.recordedAtMillis)
             }
         }
 

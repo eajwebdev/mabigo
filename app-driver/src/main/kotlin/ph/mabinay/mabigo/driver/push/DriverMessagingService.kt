@@ -9,6 +9,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import ph.mabinay.mabigo.core.network.ApiResult
+import ph.mabinay.mabigo.core.realtime.ride.RideRefreshSignals
 import ph.mabinay.mabigo.driver.R
 import ph.mabinay.mabigo.driver.data.DriverAccount
 import ph.mabinay.mabigo.driver.data.DriverRides
@@ -23,6 +24,7 @@ class DriverMessagingService : FirebaseMessagingService() {
     @Inject lateinit var account: DriverAccount
     @Inject lateinit var rides: DriverRides
     @Inject lateinit var offers: OfferStore
+    @Inject lateinit var refresh: RideRefreshSignals
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -33,6 +35,8 @@ class DriverMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         val event = message.data["event"] ?: return
+        // An open trip screen refreshes now even if the socket is down (last rung of the ladder).
+        message.data["ride_id"]?.toLongOrNull()?.let(refresh::ping)
         when (event) {
             // Socket may be down: fetch the offer, then alert like the socket path does.
             "RideOffered" -> scope.launch {

@@ -4,6 +4,8 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -11,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import ph.mabinay.mabigo.core.database.dao.QueuedLocationDao
 import ph.mabinay.mabigo.core.database.entity.QueuedLocationEntity
 import ph.mabinay.mabigo.core.database.entity.toQueuedEntity
@@ -19,6 +22,7 @@ import ph.mabinay.mabigo.core.network.ApiResult
 import ph.mabinay.mabigo.core.network.error.ApiError
 import ph.mabinay.mabigo.core.network.safeApiCall
 import ph.mabinay.mabigo.core.realtime.ExponentialBackoff
+import ph.mabinay.mabigo.core.realtime.RealtimeConnectionState
 import ph.mabinay.mabigo.driver.data.DriverApi
 import ph.mabinay.mabigo.driver.data.LocationBatchRequest
 import ph.mabinay.mabigo.driver.data.LocationBatchResponse
@@ -146,8 +150,50 @@ data class TrackingState(
     val activeRideId: Long? = null,
     val queued: Int = 0,
     val lastSentAtMillis: Long? = null,
+    /** Last successful call to the API (batch, heartbeat or offer poll): drives the connection chip. */
+    val lastContactAtMillis: Long? = null,
     val stopReason: StopReason? = null,
 )
+
+/**
+ * Offers without the socket (prompt 09 fallback ladder): while online and idle, poll
+ * `GET /driver/offers/current` every [intervalMs] when the socket is not connected, and for
+ * [graceAfterConnectMs] after it (re)connects, because the API skips broadcasts for 30 s after
+ * a Reverb failure. FCM `RideOffered` is the last rung (DriverMessagingService).
+ */
+class OfferFallbackPoller(
+    private val connection: StateFlow<RealtimeConnectionState>,
+    private val fetch: suspend () -> ApiResult<OfferDto?>,
+    private val isIdle: () -> Boolean,
+    private val onOffer: (OfferDto) -> Unit,
+    private val onContact: () -> Unit,
+    private val now: () -> Long = System::currentTimeMillis,
+    private val intervalMs: Long = 5_000,
+    private val graceAfterConnectMs: Long = 35_000,
+) {
+    /** Pure decision, unit tested. */
+    fun shouldPoll(state: RealtimeConnectionState, connectedSinceMillis: Long?, nowMillis: Long, idle: Boolean): Boolean =
+        idle && (!state.isConnected || connectedSinceMillis == null || nowMillis - connectedSinceMillis < graceAfterConnectMs)
+
+    suspend fun run() {
+        var connectedSince: Long? = null
+        while (currentCoroutineContext().isActive) {
+            val state = connection.value
+            val t = now()
+            connectedSince = if (state.isConnected) connectedSince ?: t else null
+            if (shouldPoll(state, connectedSince, t, isIdle())) {
+                when (val r = fetch()) {
+                    is ApiResult.Success -> {
+                        onContact()
+                        r.data?.let(onOffer)
+                    }
+                    is ApiResult.Failure -> Unit
+                }
+            }
+            delay(intervalMs)
+        }
+    }
+}
 
 @Singleton
 class TrackingStateStore @Inject constructor() {

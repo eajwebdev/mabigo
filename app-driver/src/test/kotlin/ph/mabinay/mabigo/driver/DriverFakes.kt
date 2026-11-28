@@ -4,7 +4,9 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.TestDispatcher
@@ -25,6 +27,9 @@ import ph.mabinay.mabigo.core.model.LocationFix
 import ph.mabinay.mabigo.core.model.RideStatus
 import ph.mabinay.mabigo.core.network.ApiResult
 import ph.mabinay.mabigo.core.network.NetworkMonitor
+import ph.mabinay.mabigo.core.realtime.RealtimeClient
+import ph.mabinay.mabigo.core.realtime.RealtimeConnectionState
+import ph.mabinay.mabigo.core.realtime.RealtimeEvent
 import ph.mabinay.mabigo.core.network.error.ApiError
 import ph.mabinay.mabigo.core.network.error.ApiErrorMapper
 import ph.mabinay.mabigo.core.network.model.OtpRequestResponse
@@ -71,6 +76,14 @@ fun offer(expiresAt: String? = null, timeout: Int = 20) =
 
 class FakeNetwork : NetworkMonitor { override val isOnline: Flow<Boolean> = MutableStateFlow(true) }
 
+class FakeRealtime : RealtimeClient {
+    val state = MutableStateFlow<RealtimeConnectionState>(RealtimeConnectionState.Idle)
+    override val connectionState: StateFlow<RealtimeConnectionState> = state
+    override val events: SharedFlow<RealtimeEvent> = MutableSharedFlow()
+    override fun connect() {}
+    override fun disconnect() {}
+    override fun channel(name: String): Flow<RealtimeEvent> = emptyFlow()
+}
 class FakeAccount(var me: DriverSelfDto = driver()) : DriverAccount {
     override val self = MutableStateFlow<DriverSelfDto?>(me)
     var refreshResult: ApiResult<DriverSelfDto>? = null

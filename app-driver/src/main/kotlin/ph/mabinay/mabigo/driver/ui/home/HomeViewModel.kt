@@ -5,13 +5,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import ph.mabinay.mabigo.core.datastore.SettingsStore
 import ph.mabinay.mabigo.core.location.GpsCheckResult
@@ -20,6 +25,8 @@ import ph.mabinay.mabigo.core.location.LocationClient
 import ph.mabinay.mabigo.core.location.LocationPermissionStatus
 import ph.mabinay.mabigo.core.network.ApiResult
 import ph.mabinay.mabigo.core.network.NetworkMonitor
+import ph.mabinay.mabigo.core.realtime.RealtimeClient
+import ph.mabinay.mabigo.core.ui.ConnectionStatus
 import ph.mabinay.mabigo.core.ui.UiText
 import ph.mabinay.mabigo.core.ui.toUiText
 import ph.mabinay.mabigo.driver.R
@@ -50,7 +57,15 @@ data class HomeUiState(
     val licenseDaysLeft: Int? = null,
     val queued: Int = 0,
     val showBackgroundLocationCard: Boolean = false,
-)
+    /** Socket connected (offers arrive instantly); else they are polled every 5 s. */
+    val socketLive: Boolean = false,
+    /** Last successful call to the API while online (location batch, heartbeat, offer poll). */
+    val lastContactAtMillis: Long? = null,
+    val nowMillis: Long = 0,
+) {
+    val connection: ConnectionStatus
+        get() = ConnectionStatus.of(socketLive, isOnline, lastContactAtMillis?.let { ((nowMillis - it) / 1000).coerceAtLeast(0) })
+}
 
 sealed interface HomeEvent {
     data object RequestLocationPermission : HomeEvent
@@ -75,6 +90,7 @@ class HomeViewModel @Inject constructor(
     private val onlineMode: OnlineModeStore,
     private val settings: SettingsStore,
     networkMonitor: NetworkMonitor,
+    realtime: RealtimeClient,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(HomeUiState(self = account.self.value))
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
@@ -84,9 +100,24 @@ class HomeViewModel @Inject constructor(
     init {
         viewModelScope.launch { networkMonitor.isOnline.collect { on -> _uiState.update { it.copy(isOnline = on) } } }
         viewModelScope.launch { device.gpsEnabled.collect { on -> _uiState.update { it.copy(gpsEnabled = on) } } }
+        viewModelScope.launch { realtime.connectionState.collect { s -> _uiState.update { it.copy(socketLive = s.isConnected) } } }
+        // 1 s ticker for "Offline: last updated N s ago" while online.
+        viewModelScope.launch {
+            tracking.state.map { it.running }.distinctUntilChanged().collectLatest { running ->
+                while (running && isActive) {
+                    _uiState.update { it.copy(nowMillis = System.currentTimeMillis()) }
+                    delay(1_000)
+                }
+            }
+        }
         viewModelScope.launch {
             tracking.state.collect { t ->
-                _uiState.update { it.copy(online = t.running, queued = t.queued, switching = if (it.online != t.running) false else it.switching) }
+                _uiState.update {
+                    it.copy(
+                        online = t.running, queued = t.queued, lastContactAtMillis = t.lastContactAtMillis,
+                        nowMillis = System.currentTimeMillis(), switching = if (it.online != t.running) false else it.switching,
+                    )
+                }
                 // Heartbeat said NOT_APPROVED / SUSPENDED / LICENSE_EXPIRED: show the matching screen.
                 if (t.stopReason != null) {
                     tracking.update { it.copy(stopReason = null) }

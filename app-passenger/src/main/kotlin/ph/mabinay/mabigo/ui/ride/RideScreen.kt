@@ -40,8 +40,6 @@ import ph.mabinay.mabigo.core.designsystem.component.ErrorState
 import ph.mabinay.mabigo.core.designsystem.component.GpsOffBanner
 import ph.mabinay.mabigo.core.designsystem.component.MabiButton
 import ph.mabinay.mabigo.core.designsystem.component.MabiButtonStyle
-import ph.mabinay.mabigo.core.designsystem.component.StatusChip
-import ph.mabinay.mabigo.core.designsystem.component.StatusTone
 import ph.mabinay.mabigo.core.designsystem.theme.MabiColors
 import ph.mabinay.mabigo.core.designsystem.theme.MabiGoTheme
 import ph.mabinay.mabigo.core.map.DriverMarker
@@ -54,6 +52,7 @@ import ph.mabinay.mabigo.core.model.RideStatus
 import ph.mabinay.mabigo.core.network.model.DriverCardDto
 import ph.mabinay.mabigo.core.network.model.RideDto
 import ph.mabinay.mabigo.core.network.model.RidePointDto
+import ph.mabinay.mabigo.core.ui.ConnectionChip
 import ph.mabinay.mabigo.core.ui.OfflineBanner
 import ph.mabinay.mabigo.core.ui.dial
 import ph.mabinay.mabigo.core.ui.shareText
@@ -107,7 +106,7 @@ fun RideRoute(
                 dropOff = ride?.dropoff?.point,
                 route = if (state.stage.isTracking) listOfNotNull(state.driverPosition, target) else listOfNotNull(ride?.pickup?.point, ride?.dropoff?.point),
                 drivers = if (state.stage.isTracking && state.driverPosition != null) {
-                    listOf(DriverMarker(state.driver?.id?.toString() ?: "driver", state.driverPosition!!, state.driverBearing, state.driver?.name))
+                    listOf(DriverMarker(state.driver?.id?.toString() ?: "driver", state.driverPosition!!, state.driverBearing, state.driver?.name, state.lastLocationAtMillis))
                 } else {
                     emptyList()
                 },
@@ -154,10 +153,8 @@ fun RideScreen(
                         modifier = Modifier.weight(1f),
                     )
                     if (state.stage.isTracking || state.stage == RideStage.Searching) {
-                        StatusChip(
-                            stringResource(if (state.isLive) R.string.ride_live else R.string.ride_polling),
-                            if (state.isLive) StatusTone.Success else StatusTone.Warning,
-                        )
+                        ConnectionChip(state.connection)
+
                     }
                 }
                 OfflineBanner(state.isOnline, onRetry)
@@ -274,7 +271,10 @@ private fun TrackingPanel(state: RideUiState, onCall: () -> Unit, onShare: () ->
 
 @Composable
 private fun OnTripPanel(state: RideUiState, onCall: () -> Unit, onShare: () -> Unit, onSos: () -> Unit) {
-    Headline(stringResource(R.string.ontrip_title), state.ride?.dropoff?.label?.let { stringResource(R.string.ontrip_to, it) })
+    Headline(
+        stringResource(R.string.ontrip_title),
+        state.etaMinutes?.let { stringResource(R.string.ontrip_eta, it) } ?: state.ride?.dropoff?.label?.let { stringResource(R.string.ontrip_to, it) },
+    )
     state.driver?.let { DriverCard(it) }
     TripSummary(state.ride)
     ActionRow(onCall, onShare, onSos, canCall = state.driver?.phone != null)

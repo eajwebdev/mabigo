@@ -58,6 +58,7 @@ import ph.mabinay.mabigo.core.location.LocationPermissions
 import ph.mabinay.mabigo.core.location.rememberGpsResolutionLauncher
 import ph.mabinay.mabigo.core.location.rememberLocationPermissionRequester
 import ph.mabinay.mabigo.core.model.format.Peso
+import ph.mabinay.mabigo.core.ui.ConnectionChip
 import ph.mabinay.mabigo.core.ui.OfflineBanner
 import ph.mabinay.mabigo.core.ui.PersonAvatar
 import ph.mabinay.mabigo.driver.R
@@ -153,7 +154,11 @@ fun HomeScreen(
                     Text(self?.profile?.fullName ?: "", style = MaterialTheme.typography.titleMedium, color = MabiColors.Navy)
                     Text(listOfNotNull(self?.vehicle?.plateNo, self?.vehicle?.bodyNo).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MabiColors.Slate)
                 }
-                StatusChip(stringResource(if (state.online) R.string.home_online else R.string.home_offline), if (state.online) StatusTone.Success else StatusTone.Neutral)
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    StatusChip(stringResource(if (state.online) R.string.home_online else R.string.home_offline), if (state.online) StatusTone.Success else StatusTone.Neutral)
+                    // Offers: live over Reverb, else polled every 5 s (prompt 09 fallback ladder).
+                    if (state.online) ConnectionChip(state.connection)
+                }
             }
             OnlineSwitch(state, onToggleOnline)
             Text(

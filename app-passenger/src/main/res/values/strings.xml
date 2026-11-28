@@ -85,8 +85,6 @@
     <!-- Ride -->
     <string name="ride_title">Your ride</string>
     <string name="ride_code">Ride %1$s</string>
-    <string name="ride_live">Live</string>
-    <string name="ride_polling">Updating…</string>
     <string name="ride_last_updated">Last updated %1$d s ago</string>
     <string name="ride_pickup">Pickup</string>
     <string name="ride_dropoff">Drop-off</string>
@@ -113,6 +111,7 @@
 
     <string name="ontrip_title">On the way</string>
     <string name="ontrip_to">To %1$s</string>
+    <string name="ontrip_eta">About %1$d min to the drop-off</string>
 
     <string name="completed_title">Salamat sa pagsakay!</string>
     <string name="completed_subtitle">You have arrived.</string>

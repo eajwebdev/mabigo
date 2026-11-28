@@ -118,7 +118,7 @@ class HomeViewModelTest {
     private val dataStore = tempDataStore()
 
     private fun vm(account: FakeAccount, availability: FakeAvailability = FakeAvailability(), device: FakeDevice = FakeDevice()) =
-        HomeViewModel(account, availability, FakeRides(), FakeLocationClient(), device, tracking, OnlineModeStore(dataStore), SettingsStore(dataStore), FakeNetwork())
+        HomeViewModel(account, availability, FakeRides(), FakeLocationClient(), device, tracking, OnlineModeStore(dataStore), SettingsStore(dataStore), FakeNetwork(), FakeRealtime())
 
     private fun HomeViewModel.nextEvent() = runBlocking { withTimeout(2_000) { events.first() } }
 

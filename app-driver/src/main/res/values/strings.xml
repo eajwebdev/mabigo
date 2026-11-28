@@ -165,6 +165,8 @@
 
     <!-- Trip -->
     <string name="trip_title">Trip</string>
+    <string name="trip_eta_pickup">About %1$d min to the pickup</string>
+    <string name="trip_eta_dropoff">About %1$d min to the drop-off</string>
     <string name="trip_passenger">Passenger</string>
     <string name="trip_pickup_line">Pickup: %1$s %2$s</string>
     <string name="trip_dropoff_line">Drop-off: %1$s</string>

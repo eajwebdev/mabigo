@@ -24,10 +24,13 @@ import ph.mabinay.mabigo.core.location.LocationClient
 import ph.mabinay.mabigo.core.model.DriverStatus
 import ph.mabinay.mabigo.core.model.LocationFix
 import ph.mabinay.mabigo.core.network.ApiResult
+import ph.mabinay.mabigo.core.realtime.RealtimeClient
 import ph.mabinay.mabigo.driver.data.Availability
 import ph.mabinay.mabigo.driver.data.DriverAccount
 import ph.mabinay.mabigo.driver.data.DriverEvent
 import ph.mabinay.mabigo.driver.data.DriverEventSource
+import ph.mabinay.mabigo.driver.data.DriverRides
+import ph.mabinay.mabigo.driver.data.OfferDto
 import javax.inject.Inject
 
 /**
@@ -47,6 +50,8 @@ class DriverLocationService : Service() {
     @Inject lateinit var offers: OfferStore
     @Inject lateinit var tracking: TrackingStateStore
     @Inject lateinit var onlineMode: OnlineModeStore
+    @Inject lateinit var realtime: RealtimeClient
+    @Inject lateinit var rides: DriverRides
 
     private var scope: CoroutineScope? = null
     @Volatile private var lastFix: LocationFix? = null
@@ -82,6 +87,23 @@ class DriverLocationService : Service() {
             val driverId = account.self.value?.id ?: (account.refresh() as? ApiResult.Success)?.data?.id ?: return@launch
             events.events(driverId).collect(::onEvent)
         }
+        // Socket down (or just back): poll for offers every 5 s so none are missed.
+        s.launch {
+            OfferFallbackPoller(
+                connection = realtime.connectionState,
+                fetch = rides::currentOffer,
+                isIdle = { !tracking.state.value.onRide },
+                onOffer = ::showOffer,
+                onContact = { tracking.update { it.copy(lastContactAtMillis = System.currentTimeMillis()) } },
+            ).run()
+        }
+    }
+
+    /** Shows (and rings for) an offer once, whether it came from Reverb or from polling. */
+    private fun showOffer(offer: OfferDto) {
+        if (offers.current.value?.offer?.rideId == offer.rideId) return
+        offers.show(offer)
+        OfferAlerts.alert(this, offer)
     }
 
     private suspend fun kotlinx.coroutines.CoroutineScope.senderLoop() {
@@ -92,7 +114,9 @@ class DriverLocationService : Service() {
                 is LocationSender.Outcome.Sent -> {
                     val r = o.response
                     lastContact = System.currentTimeMillis()
-                    tracking.update { it.copy(spec = TrackingSpec.from(r), onRide = r.onRide, activeRideId = r.activeRideId, lastSentAtMillis = lastContact) }
+                    tracking.update {
+                        it.copy(spec = TrackingSpec.from(r), onRide = r.onRide, activeRideId = r.activeRideId, lastSentAtMillis = lastContact, lastContactAtMillis = lastContact)
+                    }
                     // Server marked us offline (3 min silence, admin): we are still in online mode.
                     if (!r.isOnline && onlineMode.current()) availability.goOnline(lastFix)
                     sendIntervalMs(r.onRide)
@@ -101,7 +125,10 @@ class DriverLocationService : Service() {
                     // Standing still produces no points: keep the server's "last seen" fresh.
                     if (System.currentTimeMillis() - lastContact > HEARTBEAT_MS) {
                         when (val h = availability.goOnline(lastFix)) {
-                            is ApiResult.Success -> lastContact = System.currentTimeMillis()
+                            is ApiResult.Success -> {
+                                lastContact = System.currentTimeMillis()
+                                tracking.update { it.copy(lastContactAtMillis = lastContact) }
+                            }
                             is ApiResult.Failure -> h.error.stopReason()?.let { stopFor(it); return }
                         }
                     }
@@ -119,10 +146,7 @@ class DriverLocationService : Service() {
 
     private fun onEvent(event: DriverEvent) {
         when (event) {
-            is DriverEvent.Offered -> {
-                offers.show(event.offer)
-                OfferAlerts.alert(this, event.offer)
-            }
+            is DriverEvent.Offered -> showOffer(event.offer)
             is DriverEvent.Taken -> offers.close(event.rideId, "taken")
             is DriverEvent.OfferClosed -> offers.close(event.rideId, event.reason)
             is DriverEvent.StatusChanged -> when (event.status) {

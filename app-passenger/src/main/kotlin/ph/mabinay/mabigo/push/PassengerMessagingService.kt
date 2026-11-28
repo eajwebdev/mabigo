@@ -21,6 +21,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import ph.mabinay.mabigo.MainActivity
 import ph.mabinay.mabigo.R
+import ph.mabinay.mabigo.core.realtime.ride.RideRefreshSignals
 import ph.mabinay.mabigo.data.GuestRepository
 import javax.inject.Inject
 
@@ -31,6 +32,7 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class PassengerMessagingService : FirebaseMessagingService() {
     @Inject lateinit var guests: GuestRepository
+    @Inject lateinit var refresh: RideRefreshSignals
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -42,7 +44,9 @@ class PassengerMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         val event = message.data["event"] ?: return
-        RideNotifications.show(this, event, message.data["ride_id"]?.toLongOrNull())
+        val rideId = message.data["ride_id"]?.toLongOrNull()
+        rideId?.let(refresh::ping) // an open ride screen refreshes now (socket may be down)
+        RideNotifications.show(this, event, rideId)
     }
 
     override fun onDestroy() {

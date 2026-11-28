@@ -18,5 +18,10 @@
     <string name="blocked_call_lgu">Call the LGU (%1$s)</string>
     <string name="error_not_approved">Your account is not approved yet.</string>
     <string name="error_suspended">Your account is suspended.</string>
+    <string name="connection_live">Live</string>
+    <string name="connection_reconnecting">Reconnecting…</string>
+    <string name="connection_offline">Offline</string>
+    <string name="connection_offline_seconds">Offline: last updated %1$d s ago</string>
+    <string name="connection_offline_minutes">Offline: last updated %1$d min ago</string>
     <string name="error_license_expired">Your driver\'s license has expired. Please upload your new license.</string>
 </resources>

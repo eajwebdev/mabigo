@@ -64,16 +64,22 @@ import ph.mabinay.mabigo.core.map.MabiGoMap
 import ph.mabinay.mabigo.core.map.MabiGoMapDefaults
 import ph.mabinay.mabigo.core.map.rememberMabiGoCameraState
 import ph.mabinay.mabigo.core.map.toLatLng
+import ph.mabinay.mabigo.core.model.Eta
 import ph.mabinay.mabigo.core.model.GeoPoint
 import ph.mabinay.mabigo.core.model.RideStatus
+import ph.mabinay.mabigo.core.model.SpeedSample
+import ph.mabinay.mabigo.core.model.SpeedWindow
 import ph.mabinay.mabigo.core.model.format.Peso
 import ph.mabinay.mabigo.core.model.format.PhPhone
 import ph.mabinay.mabigo.core.network.ApiResult
+import ph.mabinay.mabigo.core.network.NetworkMonitor
 import ph.mabinay.mabigo.core.network.model.PassengerDto
 import ph.mabinay.mabigo.core.network.model.RideDto
 import ph.mabinay.mabigo.core.network.model.RidePointDto
 import ph.mabinay.mabigo.core.realtime.ride.RideTracker
 import ph.mabinay.mabigo.core.realtime.ride.RideUpdate
+import ph.mabinay.mabigo.core.ui.ConnectionChip
+import ph.mabinay.mabigo.core.ui.ConnectionStatus
 import ph.mabinay.mabigo.core.ui.UiText
 import ph.mabinay.mabigo.core.ui.dial
 import ph.mabinay.mabigo.core.ui.toUiText
@@ -92,7 +98,36 @@ data class TripUiState(
     val message: UiText? = null,
     val sosMessage: String? = null,
     val finished: Boolean = false,
-)
+    /** private-ride.{id} live over Reverb; false = polling GET /rides/{id} (catches passenger cancels). */
+    val isLive: Boolean = false,
+    val isOnline: Boolean = true,
+    val lastContactMillis: Long? = null,
+    val serverEtaMinutes: Int? = null,
+    val serverEtaAtMillis: Long? = null,
+    val positionSinceServerEta: Boolean = false,
+    val speed: SpeedWindow = SpeedWindow(),
+) {
+    val connection: ConnectionStatus
+        get() = ConnectionStatus.of(isLive, isOnline, lastContactMillis?.let { ((now - it) / 1000).coerceAtLeast(0) })
+
+    /** Heading to the pickup (accepted) or the drop-off (on trip); null otherwise. */
+    val etaToPickup: Boolean?
+        get() = when (ride?.status) {
+            RideStatus.Accepted -> true
+            RideStatus.OnTrip -> false
+            else -> null
+        }
+
+    /** "About N min" from the driver's own GPS (60 s average speed), or the server's while fresh. */
+    val etaMinutes: Int?
+        get() {
+            val r = ride ?: return null
+            val toPickup = etaToPickup ?: return null
+            val target = if (toPickup) r.pickup.point else r.dropoff.point
+            val local = me?.let { Eta.minutes(it, target, speed.averageKmh(now), r.vehicleType) }
+            return Eta.choose(serverEtaMinutes, serverEtaAtMillis, positionSinceServerEta, local, now)
+        }
+}
 
 /** Trip (prompt 08 screen 6). Passenger cancellations arrive over private-ride.{id} (or polling). */
 @HiltViewModel
@@ -101,6 +136,7 @@ class TripViewModel @Inject constructor(
     private val rides: DriverRides,
     private val tracker: RideTracker,
     private val location: LocationClient,
+    networkMonitor: NetworkMonitor,
 ) : ViewModel() {
     internal var clock: Clock = Clock { System.currentTimeMillis() }
     private val rideId: Long = checkNotNull(savedStateHandle.get<Long>(ARG_RIDE_ID))
@@ -110,14 +146,31 @@ class TripViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             tracker.track(rideId).collect { u ->
+                val at = clock.now()
                 when (u) {
-                    is RideUpdate.Snapshot -> _uiState.update { it.copy(ride = u.ride) }
-                    is RideUpdate.StatusChanged -> (rides.ride(rideId) as? ApiResult.Success)?.data?.let { r -> _uiState.update { it.copy(ride = r) } }
-                    else -> Unit
+                    is RideUpdate.Snapshot -> _uiState.update { it.withRide(u.ride, at) }
+                    is RideUpdate.StatusChanged -> {
+                        _uiState.update { it.copy(lastContactMillis = at) }
+                        (rides.ride(rideId) as? ApiResult.Success)?.data?.let { r -> _uiState.update { it.withRide(r, clock.now()) } }
+                    }
+                    is RideUpdate.DriverMoved -> _uiState.update { it.copy(lastContactMillis = at) }
+                    is RideUpdate.Live -> _uiState.update { it.copy(isLive = u.isLive) }
+                    is RideUpdate.FetchFailed -> Unit
                 }
             }
         }
-        viewModelScope.launch { location.locationUpdates(5_000, 5f).catch { }.collect { f -> _uiState.update { it.copy(me = f.point) } } }
+        viewModelScope.launch { networkMonitor.isOnline.collect { on -> _uiState.update { it.copy(isOnline = on) } } }
+        viewModelScope.launch {
+            location.locationUpdates(5_000, 5f).catch { }.collect { f ->
+                _uiState.update {
+                    it.copy(
+                        me = f.point,
+                        positionSinceServerEta = true,
+                        speed = it.speed + SpeedSample(f.point, f.timeMillis, f.speedMetersPerSecond?.toDouble()),
+                    )
+                }
+            }
+        }
         viewModelScope.launch {
             while (isActive) {
                 _uiState.update { it.copy(now = clock.now()) }
@@ -125,6 +178,9 @@ class TripViewModel @Inject constructor(
             }
         }
     }
+
+    private fun TripUiState.withRide(r: RideDto, at: Long) =
+        copy(ride = r, serverEtaMinutes = r.etaMinutes, serverEtaAtMillis = at, positionSinceServerEta = false, lastContactMillis = at)
 
     fun step(step: TripStep) = act { rides.step(rideId, step) }
 
@@ -227,7 +283,10 @@ fun TripScreen(
             map(Modifier.fillMaxSize())
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(10.dp).background(MabiColors.Navy, RoundedCornerShape(16.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(ride?.code ?: stringResource(R.string.trip_title), style = MaterialTheme.typography.titleMedium, color = MabiColors.White, modifier = Modifier.weight(1f))
-                ride?.let { StatusChip(it.statusLabel ?: it.status.name, StatusTone.Brand) }
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    ride?.let { StatusChip(it.statusLabel ?: it.status.name, StatusTone.Brand) }
+                    ConnectionChip(state.connection)
+                }
             }
         }
         if (ride == null) {
@@ -237,6 +296,12 @@ fun TripScreen(
         val a = TripRules.actions(ride, state.now)
         Column(Modifier.fillMaxWidth().weight(0.58f).verticalScroll(rememberScrollState()).padding(16.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             state.message?.let { Text(it.asString(), color = MabiColors.Danger, modifier = Modifier.fillMaxWidth().background(MabiColors.DangerTint, RoundedCornerShape(12.dp)).padding(12.dp)) }
+            state.etaMinutes?.let { eta ->
+                Text(
+                    stringResource(if (state.etaToPickup == true) R.string.trip_eta_pickup else R.string.trip_eta_dropoff, eta),
+                    style = MaterialTheme.typography.titleMedium, color = MabiColors.Pink,
+                )
+            }
             PassengerCard(ride)
             when (ride.status) {
                 RideStatus.Completed, RideStatus.Cancelled, RideStatus.NoShow, RideStatus.Expired -> {
