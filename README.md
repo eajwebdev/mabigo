@@ -136,14 +136,15 @@ Test guests use `+63999xxxxxxx` numbers: delete them (and their rides) from the 
 ```bash
 ./gradlew testDebugUnitTest :core:model:test     # unit tests
 ./gradlew :app-passenger:assembleDebug :app-driver:assembleDebug
-./gradlew :app-passenger:assembleRelease :app-driver:assembleRelease   # R8; signed with the DEBUG key (TODO)
+./gradlew :app-passenger:assembleRelease :app-driver:assembleRelease   # R8; release key if keystore.properties exists, else debug key
 ./gradlew :app-passenger:lintDebug :app-driver:lintDebug               # NewApi is an error
 ./gradlew :app-passenger:generateBaselineProfile                       # needs a device/emulator API 28+
 ```
 
-**Release signing TODO:** release builds currently use the debug signing config so `assembleRelease`
-works. Create an upload keystore (never commit it, `*.jks` is git-ignored) and a real
-`signingConfig` before publishing.
+**Release signing:** copy `keystore.properties.example` to `keystore.properties` and follow the comments in it.
+Both files it needs (`keystore.properties`, `*.jks`) are git-ignored. Without it the release build is signed
+with the debug key and only works locally: `mabigo:publish-apk` on the server refuses it. Full steps:
+`mabigo-api/docs/release/go-live.md`.
 
 ## 5. Passenger app (prompt 07)
 

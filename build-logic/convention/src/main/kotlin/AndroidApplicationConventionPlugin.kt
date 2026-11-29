@@ -10,6 +10,7 @@ import ph.mabinay.mabigo.buildlogic.configureUnitTests
 import ph.mabinay.mabigo.buildlogic.intVersion
 import ph.mabinay.mabigo.buildlogic.lib
 import ph.mabinay.mabigo.buildlogic.libs
+import java.util.Properties
 
 /**
  * MabiGo Android application: minSdk 23, current Play targetSdk, Java 17,
@@ -38,6 +39,20 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
             buildFeatures {
                 buildConfig = true
             }
+            val keystore = Properties().apply {
+                val file = rootProject.file("keystore.properties")
+                if (file.exists()) file.inputStream().use { load(it) }
+            }
+            if (keystore.isNotEmpty()) {
+                fun required(key: String): String = keystore.getProperty(key)?.takeIf { it.isNotBlank() }
+                    ?: error("keystore.properties: $key is missing")
+                signingConfigs.create("release") {
+                    storeFile = rootProject.file(required("storeFile"))
+                    storePassword = required("storePassword")
+                    keyAlias = required("keyAlias")
+                    keyPassword = required("keyPassword")
+                }
+            }
             buildTypes {
                 getByName("release") {
                     isMinifyEnabled = true
@@ -46,9 +61,10 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                         getDefaultProguardFile("proguard-android-optimize.txt"),
                         "proguard-rules.pro",
                     )
-                    // TODO(release): create the upload keystore and a real signing config before
-                    //  publishing to Google Play. Debug signing only lets `assembleRelease` run locally.
-                    signingConfig = signingConfigs.getByName("debug")
+                    // Real releases need keystore.properties (git-ignored, see README section 4).
+                    // Without it the debug key only lets `assembleRelease` run locally, and the
+                    // server refuses to publish that APK (`php artisan mabigo:publish-apk`).
+                    signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
                 }
             }
             // Play App Bundle (prompt 10, APK size): one download per ABI and screen density.
