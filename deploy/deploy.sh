@@ -12,13 +12,17 @@
 set -euo pipefail
 
 APP=/var/www/mabigo-api
-REPO=${MABIGO_REPO:-git@github.com:YOUR-ORG/mabigo-api.git}
+REPO=${MABIGO_REPO:-https://github.com/eajwebdev/mabigo.git}
 REF=${1:-main}
 KEEP=5
 RELEASE="$APP/releases/$(date +%Y%m%d%H%M%S)"
 
 echo "==> Cloning $REF into $RELEASE"
-git clone --depth 1 --branch "$REF" "$REPO" "$RELEASE"
+SRC=$(mktemp -d "$APP/src.XXXXXX")
+git clone --depth 1 --branch "$REF" "$REPO" "$SRC"
+# The GitHub repo holds the whole project; the server only needs mabigo-api/.
+mv "$SRC/mabigo-api" "$RELEASE"
+rm -rf "$SRC"
 cd "$RELEASE"
 
 echo "==> Linking shared .env and storage"

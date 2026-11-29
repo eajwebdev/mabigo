@@ -68,7 +68,7 @@ relay to each other. One server is enough for Mabinay.
 ## 5. Deploying
 
 ```bash
-MABIGO_REPO=git@github.com:YOUR-ORG/mabigo-api.git bash deploy/deploy.sh main
+bash deploy/deploy.sh main      # clones github.com/eajwebdev/mabigo, uses its mabigo-api/ folder
 ```
 
 Clones a new release, installs, builds assets, migrates, caches config/routes/views, switches the `current`
