@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MabiGo poster (A3)</title>
+<!--
+  Passenger poster / tarpaulin (Prompt 12, item 15). Open in Chrome/Edge and print to PDF at A3 (or scale up for
+  a tarpaulin). Before printing: replace the QR placeholder with a QR code of the Play Store link
+  (https://play.google.com/store/apps/details?id=ph.mabinay.mabigo) once the listing is live.
+  Binisaya text: please have it reviewed by the LGU before printing.
+-->
+<style>
+  @page { size: A3 portrait; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Poppins, Arial, sans-serif; color: #0A1235; }
+  .page { width: 297mm; height: 420mm; display: flex; flex-direction: column; justify-content: space-between; background: #fff; }
+  .top { background: #0A1235; color: #fff; padding: 22mm 18mm 16mm; text-align: center; }
+  .top img { height: 70mm; }
+  .tag { margin-top: 8mm; font-size: 17mm; font-weight: 700; line-height: 1.1; }
+  .tag span { color: #FF3D7F; }
+  .sub { margin-top: 4mm; font-size: 7mm; opacity: .85; }
+  .steps { padding: 0 18mm; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8mm; }
+  .step { border: 1.2mm solid #E2E8F0; border-radius: 8mm; padding: 12mm 7mm; text-align: center; }
+  .num { width: 24mm; height: 24mm; border-radius: 50%; background: #D81B60; color: #fff; font-size: 13mm; font-weight: 700; display: flex; align-items: center; justify-content: center; margin: 0 auto 5mm; }
+  .step h3 { margin: 0; font-size: 10.5mm; line-height: 1.15; }
+  .step p { margin: 4mm 0 0; font-size: 7mm; color: #64748B; line-height: 1.35; }
+  .bottom { display: flex; align-items: center; gap: 12mm; padding: 12mm 18mm; }
+  .qr { width: 70mm; height: 70mm; border: 1.5mm dashed #D81B60; border-radius: 6mm; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 5mm; color: #D81B60; padding: 6mm; flex: none; }
+  .bottom h2 { margin: 0; font-size: 11mm; }
+  .bottom p { margin: 2mm 0 0; font-size: 6mm; color: #64748B; }
+  .badges { margin-top: 5mm; display: flex; gap: 4mm; flex-wrap: wrap; }
+  .badge { background: #F1F5F9; border-radius: 4mm; padding: 2.5mm 5mm; font-size: 5mm; font-weight: 600; }
+  .credit { background: #0A1235; color: #fff; display: flex; align-items: center; justify-content: center; gap: 5mm; padding: 7mm; font-size: 5.5mm; }
+  .credit img { height: 12mm; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <img src="../../../public/images/mabigo/mabigo-logo-horizontal-white.svg" alt="MabiGo">
+    <div class="tag">Sakay na, <span>Mabinayanon!</span></div>
+    <div class="sub">Habal-habal &amp; Pedicab booking · Municipality of Mabinay</div>
+  </div>
+
+  <div class="steps">
+    <div class="step"><div class="num">1</div><h3>I-download</h3><p>Download <b>MabiGo</b> from Google Play. Libre!<br>Free, no sign-up.</p></div>
+    <div class="step"><div class="num">2</div><h3>Ngalan ug numero</h3><p>Type your name and mobile number once.</p></div>
+    <div class="step"><div class="num">3</div><h3>Book!</h3><p>Set pickup &amp; drop-off. An <b>LGU-verified</b> driver comes to you.</p></div>
+  </div>
+
+  <div class="bottom">
+    <div class="qr">QR code to the Google Play link<br>(add when the listing is live)</div>
+    <div>
+      <h2>Luwas ug paspas.</h2>
+      <p>Safe and fast. See your driver live on the map, share your trip with family, and use SOS in an emergency.</p>
+      <div class="badges"><span class="badge">LGU Verified drivers</span><span class="badge">Cash fare per LGU ordinance</span><span class="badge">Android 6.0+</span></div>
+    </div>
+  </div>
+
+  <div class="credit">
+    <img src="../../../public/images/eaj/eaj-mark-on-dark.png" alt="EAJ">
+    Developed by EAJ Web Development Services · facebook.com/eajwebdev
+  </div>
+</div>
+</body>
+</html>
