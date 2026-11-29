@@ -1,0 +1,2 @@
+# ART profile parser: keep LF line endings
+baseline-prof.txt text eol=lf

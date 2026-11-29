@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Debug-only Realtime test screen (developer diagnostics) -->
+    <string name="realtime_test_title">Realtime test</string>
+    <string name="realtime_back">Back</string>
+    <string name="realtime_api">API: %1$s</string>
+    <string name="realtime_endpoint">Reverb: %1$s</string>
+    <string name="realtime_key_set">REVERB_APP_KEY: set</string>
+    <string name="realtime_key_missing">REVERB_APP_KEY: missing (add it to local.properties)</string>
+    <string name="realtime_channel">Channel: %1$s (public, debug only)</string>
+    <string name="realtime_events_count">%1$d events</string>
+    <string name="realtime_connect">Connect</string>
+    <string name="realtime_disconnect">Disconnect</string>
+    <string name="realtime_subscribe">Subscribe</string>
+    <string name="realtime_unsubscribe">Unsubscribe</string>
+    <string name="realtime_ping_api">Ping API /health</string>
+    <string name="realtime_health_not_run">API health: not checked</string>
+    <string name="realtime_health_running">API health: checking…</string>
+    <string name="realtime_health_ok">API health: OK (server time %1$s)</string>
+    <string name="realtime_health_failed">API health: %1$s %2$s</string>
+</resources>

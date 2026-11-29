@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand -->
+    <string name="mabigo_logo_description">MabiGo</string>
+    <string name="mabigo_slogan">Sakay na, Mabinayanon!</string>
+
+    <!-- EAJ credit (mandatory, brief section 7). Name and URL are brand constants: do not translate. -->
+    <string name="eaj_name" translatable="false">EAJ Web Development Services</string>
+    <string name="eaj_short" translatable="false">EAJ</string>
+    <string name="eaj_rest_of_name" translatable="false">Web Development Services</string>
+    <string name="eaj_lead" translatable="false">Edwin Abril Jr., Lead Developer</string>
+    <string name="eaj_powered_by">Powered by</string>
+    <string name="eaj_developed_by">Developed by</string>
+    <string name="eaj_open_facebook_label">Open EAJ Web Development Services on Facebook</string>
+    <string name="eaj_logo_description">EAJ Web Development Services logo</string>
+    <string name="eaj_logo_full_description">EAJ Web Development Services logo. Opens Facebook page.</string>
+    <string name="eaj_about_credit">MabiGo was built and donated to the LGU of Mabinay by EAJ Web Development Services.</string>
+    <string name="eaj_visit_facebook">Visit us on Facebook</string>
+    <string name="eaj_visit_fallback">Visit %1$s</string>
+
+    <!-- Common states -->
+    <string name="loading">Loading…</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_turn_on">Turn on</string>
+    <string name="no_internet_title">No internet connection</string>
+    <string name="no_internet_body">Check your mobile data or Wi-Fi.</string>
+    <string name="gps_off_title">Location (GPS) is off</string>
+    <string name="gps_off_body">Turn it on so we can find your pickup point.</string>
+    <string name="error_title">Something went wrong</string>
+    <string name="error_body_generic">Please try again in a moment.</string>
+    <string name="empty_title">Nothing here yet</string>
+    <string name="verified_badge">LGU Verified</string>
+</resources>

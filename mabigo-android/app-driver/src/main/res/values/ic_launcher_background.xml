@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Driver launcher background: MabiGo pink, so drivers can tell the two apps apart. -->
+    <color name="ic_launcher_background">#D81B60</color>
+</resources>
