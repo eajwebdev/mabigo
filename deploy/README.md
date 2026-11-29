@@ -31,7 +31,7 @@ sudo ufw allow OpenSSH && sudo ufw allow 'Nginx Full' && sudo ufw enable   # MyS
 ## 2. Production `.env` (shared/.env)
 
 Start from `.env.example`, then set: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://admin.example.ph`,
-`LOG_CHANNEL=daily`, `LOG_LEVEL=warning`, database credentials, Reverb values (below), `SMS_DRIVER=semaphore`
+`SESSION_SECURE_COOKIE=true`, `LOG_CHANNEL=daily`, `LOG_LEVEL=warning`, database credentials, Reverb values (below), `SMS_DRIVER=semaphore`
 + `SMS_API_KEY`, `GOOGLE_MAPS_JS_KEY` (restricted to the admin domain), `FIREBASE_CREDENTIALS` pointing to the
 service-account JSON in `shared/storage/app/private/`, `ADMIN_EMAIL` / `ADMIN_PASSWORD` for the first super admin
 (remove the password from `.env` after seeding), `MABIGO_SERVICE_AREA` with the confirmed Mabinay bounds.
@@ -42,7 +42,7 @@ Then once: `php artisan key:generate`, `php artisan migrate --force`, `php artis
 ## 3. TLS for old phones
 
 Android 6/7 do not trust Let's Encrypt since September 2024 (brief section 4). Buy a certificate from a CA in the
-Android 6 trust store (e.g. **Sectigo**) covering `api.`, `admin.` and `ws.`, install the full chain, and test
+Android 6 trust store (e.g. **Sectigo**) covering the main domain, `www.`, `api.`, `admin.` and `ws.`, install the full chain, and test
 HTTPS **and** WSS from an Android 6 phone before the pilot.
 
 ## 4. Reverb
@@ -75,6 +75,9 @@ Clones a new release, installs, builds assets, migrates, caches config/routes/vi
 symlink atomically, reloads PHP-FPM, restarts queue workers, Reverb and the scheduler, and checks `/health`.
 Roll back by pointing `current` at the previous folder in `releases/` and reloading.
 
+After every deploy run `php artisan mabigo:preflight`; it lists what still blocks public use (go-live steps:
+`docs/release/go-live.md`). Published APKs live in `shared/storage/app/apks` and survive deploys.
+
 ## 6. Backups (test the restore!)
 
 ```bash
@@ -93,7 +96,7 @@ rclone copy mabigo-backup:mabigo/documents/documents-YYYYMMDD-HHMM.tar.gz . && t
 
 ## 7. Monitoring
 
-- **Uptime:** add `https://api.example.ph/api/v1/health` to an uptime monitor (e.g. UptimeRobot or
+- **Uptime:** add `https://api.example.ph/api/v1/health/deep` (503 when MySQL, the scheduler or the queue stops) to an uptime monitor (e.g. UptimeRobot or
   Healthchecks.io) with SMS/email alerts to EAJ and the LGU IT contact. Also monitor `wss://ws.example.ph`
   (TCP/HTTPS check on port 443).
 - **Logs:** `LOG_CHANNEL=daily` keeps 14 days of `storage/logs/laravel-*.log`; Supervisor rotates

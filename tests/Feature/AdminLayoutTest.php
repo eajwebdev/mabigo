@@ -37,8 +37,8 @@ it('takes the EAJ link from config', function () {
     expect(config('mabigo.eaj_facebook_url'))->toBe('https://www.facebook.com/eajwebdev');
 });
 
-it('redirects the site root to the admin panel', function () {
-    $this->get('/')->assertRedirect('/admin');
+it('shows the public landing page at the site root', function () {
+    $this->get('/')->assertOk()->assertSee('Mabinayanon!')->assertSee(route('admin.login'), false);
 });
 
 it('serves the privacy policy and terms with the EAJ credit', function () {

@@ -45,5 +45,5 @@
     <p>Under RA 10173 you may ask to be informed, to access, correct or erase your data, to object, and to file a complaint with the National Privacy Commission. Passengers can edit their name and number or clear app data in the app. For other requests contact the LGU of Mabinay Data Protection Officer.</p>
 
     <h2>Contact</h2>
-    <p>Municipality of Mabinay, Negros Oriental · Data Protection Officer: <em>(to be provided by the LGU)</em> · Hotline: {{ ($h = \App\Support\Settings::string('lgu_hotline')) === 'TODO' ? '(to be provided by the LGU)' : $h }}</p>
+    <p>Municipality of Mabinay, Negros Oriental · Data Protection Officer: {{ ($dpo = \App\Support\Settings::string('dpo_contact')) === 'TODO' ? '(to be provided by the LGU)' : $dpo }} · Hotline: {{ ($h = \App\Support\Settings::string('lgu_hotline')) === 'TODO' ? '(to be provided by the LGU)' : $h }}</p>
 </x-legal.layout>

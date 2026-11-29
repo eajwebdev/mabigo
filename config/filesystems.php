@@ -61,6 +61,16 @@ return [
             'report' => false,
         ],
 
+        // Release APKs for the landing page, added only by `mabigo:publish-apk`.
+        'apks' => [
+            'driver' => 'local',
+            'root' => storage_path('app/apks'),
+            'visibility' => 'private',
+            'serve' => false,
+            'throw' => false,
+            'report' => true,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

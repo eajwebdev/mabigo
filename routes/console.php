@@ -1,11 +1,19 @@
 <?php
 
+use App\Jobs\QueueHeartbeat;
+use App\Support\Heartbeat;
 use Illuminate\Support\Facades\Schedule;
 
 /*
 | Scheduler: run `php artisan schedule:work` locally, or a cron entry
 | `* * * * * php /path/to/artisan schedule:run` on the server.
 */
+
+// Proof of life for GET /api/v1/health/deep and `mabigo:preflight`.
+Schedule::call(function () {
+    Heartbeat::beat('scheduler');
+    QueueHeartbeat::dispatch();
+})->name('mabigo-heartbeat')->everyMinute();
 
 // Prompt 05: offers time out (20 s), search widens (30 s), rides expire (3 min).
 Schedule::command('mabigo:dispatch-tick')->everyFiveSeconds()->withoutOverlapping(1);

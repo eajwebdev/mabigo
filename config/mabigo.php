@@ -57,6 +57,13 @@ return [
     'lgu_hotline' => env('MABIGO_LGU_HOTLINE', 'TODO'),
 
     /*
+    | Data Privacy (RA 10173): shown on the privacy page. The "draft" notice
+    | stays until the LGU's Data Protection Officer approves the text.
+    */
+    'dpo_contact' => 'TODO',
+    'legal_approved' => false,
+
+    /*
     | Driver tracking while online (Brief 3.3).
     */
     'tracking' => [

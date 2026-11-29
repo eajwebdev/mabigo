@@ -2,13 +2,17 @@
 
 use App\Http\Controllers\Admin\DocumentController;
 use App\Http\Controllers\Admin\MapDataController;
+use App\Http\Controllers\LandingController;
 use App\Http\Controllers\TripShareController;
 use App\Livewire\Admin;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
-Route::redirect('/', '/admin');
+// Public landing page + APK downloads.
+Route::get('/', [LandingController::class, 'show'])->name('home');
+Route::get('/download/{app}', [LandingController::class, 'download'])
+    ->whereIn('app', ['passenger', 'driver'])->middleware('throttle:30,1')->name('download');
 
 // Privacy policy + terms (linked from both apps and the Play listing).
 Route::view('/privacy', 'legal.privacy')->name('legal.privacy');

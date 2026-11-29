@@ -37,6 +37,8 @@ class Settings
         'require_passenger_otp' => ['mabigo.require_passenger_otp', 'bool'],
         'require_lgu_permit' => ['mabigo.require_lgu_permit', 'bool'],
         'lgu_hotline' => ['mabigo.lgu_hotline', 'string'],
+        'dpo_contact' => ['mabigo.dpo_contact', 'string'],
+        'legal_approved' => ['mabigo.legal_approved', 'bool'],
         'eaj_facebook_url' => ['mabigo.eaj_facebook_url', 'string'],
     ];
 

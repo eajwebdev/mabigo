@@ -48,6 +48,8 @@ class SettingsPage extends Component
         'driver_locations_retention_days' => ['Keep idle tracking (days)', 'number'],
         'ride_locations_retention_days' => ['Keep trip breadcrumbs (days)', 'number'],
         'lgu_hotline' => ['LGU hotline (SOS)', 'text'],
+        'dpo_contact' => ['Data Protection Officer (name and contact)', 'text'],
+        'legal_approved' => ['Privacy policy and terms approved by the LGU', 'bool'],
         'require_passenger_otp' => ['Require passenger SMS verification', 'bool'],
         'require_lgu_permit' => ['Require LGU permit / franchise for drivers', 'bool'],
     ];

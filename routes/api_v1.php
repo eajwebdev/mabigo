@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\DeepHealthController;
 use App\Http\Controllers\Api\V1\DriverAccountController;
 use App\Http\Controllers\Api\V1\DriverAuthController;
 use App\Http\Controllers\Api\V1\DriverAvailabilityController;
@@ -23,6 +24,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/health', HealthController::class)->name('api.v1.health');
+Route::get('/health/deep', DeepHealthController::class)->middleware('throttle:30,1')->name('api.v1.health.deep');
 Route::get('/config', [LookupController::class, 'config']);
 
 // Private channel auth for the apps (Bearer token). Channels: routes/channels.php
