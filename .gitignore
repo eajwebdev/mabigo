@@ -1,0 +1,8 @@
+.env
+local.properties
+keystore.properties
+*.jks
+*.keystore
+google-services.json
+.claude/
+.mabigo-github.git/

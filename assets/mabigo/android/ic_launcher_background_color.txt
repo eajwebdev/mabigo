@@ -1,0 +1,2 @@
+Adaptive icon background color: #0A1235
+Foreground: ic_launcher_foreground-432.png (or mabigo-adaptive-foreground.svg imported via Android Studio > Image Asset)

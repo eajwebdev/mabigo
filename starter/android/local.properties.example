@@ -1,0 +1,12 @@
+# Copy into mabigo-android/local.properties (never commit local.properties)
+# Read by the Secrets Gradle Plugin and exposed as BuildConfig fields / manifest placeholders.
+
+sdk.dir=/path/to/Android/sdk
+
+MAPS_API_KEY=your-google-maps-android-key        # restrict to both package names + SHA-1
+API_BASE_URL=http://10.0.2.2:8000/api/v1/         # emulator -> local Laravel; production: https://api.yourdomain/api/v1/
+REVERB_HOST=10.0.2.2                              # production: ws.yourdomain
+REVERB_PORT=8080                                  # production: 443
+REVERB_USE_TLS=false                              # production: true
+REVERB_APP_KEY=your-reverb-app-key
+EAJ_FACEBOOK_URL=https://www.facebook.com/eajwebdev
