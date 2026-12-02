@@ -15,8 +15,10 @@
                 <a href="{{ config('mabigo.eaj_facebook_url') }}" target="_blank" rel="noopener" title="EAJ Web Development Services on Facebook" data-eaj-credit>
                     <img src="{{ asset('images/eaj/eaj-logo-full-on-light.png') }}" alt="EAJ Web Development Services" class="h-28 w-auto">
                 </a>
-                <p class="mt-6 text-lg font-semibold">Built and donated to the LGU of Mabinay by EAJ Web Development Services</p>
-                <p class="mt-1 text-ink-soft">Edwin Abril Jr., Lead Developer</p>
+                <p class="mt-6 text-lg font-semibold">A project of the LGU of Mabinay, an initiative of the Municipal Mayor</p>
+                <p class="mt-1 text-ink-soft">Developed by EAJ Web Development Services</p>
+                <p class="mt-3 text-ink-soft">Edwin Abril Jr., Lead Developer</p>
+                <a href="mailto:{{ config('mabigo.eaj_email') }}" class="link mt-1 inline-flex min-h-11 items-center" data-eaj-email>{{ config('mabigo.eaj_email') }}</a>
                 <a href="{{ config('mabigo.eaj_facebook_url') }}" target="_blank" rel="noopener" class="btn btn-primary mt-6 min-h-12 px-6" data-eaj-credit>
                     Visit EAJ on Facebook
                 </a>

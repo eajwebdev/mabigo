@@ -3,7 +3,8 @@
 Backend, real-time server and admin panel for **MabiGo**, the habal-habal & pedicab
 booking app of the **Municipality of Mabinay, Negros Oriental**.
 
-Built and donated by **[EAJ Web Development Services](https://www.facebook.com/eajwebdev)**.
+A project of the LGU of Mabinay, an initiative of the Municipal Mayor. Developed by
+**[EAJ Web Development Services](https://www.facebook.com/eajwebdev)**.
 
 | Part | Tech |
 | --- | --- |

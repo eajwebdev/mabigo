@@ -13,7 +13,7 @@ LGU's legal office drafts the MOA.
 - [ ] **Google Play**: whose developer account publishes both apps; who holds the upload keystore.
 - [ ] **Firebase / Google Maps**: whose Google Cloud project; billing alerts.
 - [ ] **Maintenance**: response times for outages and bugs, Android/Play policy updates, yearly
-      `targetSdk` updates, security updates, cost (if any) after the free build.
+      `targetSdk` updates, security updates, cost (if any) after launch.
 - [ ] **Data privacy (RA 10173)**: LGU as personal information controller; EAJ as processor only when maintaining
       the system; DPO named; NPC registration if required; breach notification steps; retention
       (30 days idle tracking, 90 days trip breadcrumbs, documents while registered).

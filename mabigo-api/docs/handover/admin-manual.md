@@ -108,4 +108,4 @@ leave. You cannot deactivate your own account.
 - The LGU is the personal information controller under RA 10173; follow the Data Protection Officer's instructions.
 
 ---
-MabiGo was built and donated to the LGU of Mabinay by **EAJ Web Development Services** · facebook.com/eajwebdev
+MabiGo is a project of the LGU of Mabinay, an initiative of the Municipal Mayor. Developed by **EAJ Web Development Services** · facebook.com/eajwebdev

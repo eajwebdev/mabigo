@@ -23,6 +23,7 @@ return [
     | EAJ credit (Brief section 7). Every EAJ logo/name links here.
     */
     'eaj_facebook_url' => env('EAJ_FACEBOOK_URL', 'https://www.facebook.com/eajwebdev'),
+    'eaj_email' => env('EAJ_EMAIL', 'abriljredwin@gmail.com'),
 
     /*
     | Vehicle types and the maximum passengers per booking (Brief 3.4).

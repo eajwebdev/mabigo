@@ -27,5 +27,5 @@
     </ul>
 
     <h2>Credits</h2>
-    <p>MabiGo was built and donated to the LGU of Mabinay by EAJ Web Development Services.</p>
+    <p>MabiGo is a project of the LGU of Mabinay, an initiative of the Municipal Mayor. Developed by EAJ Web Development Services.</p>
 </x-legal.layout>

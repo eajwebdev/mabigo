@@ -1,8 +1,8 @@
 # MabiGo Android
 
 Two apps and shared core modules for **MabiGo**, the habal-habal and pedicab booking system of the
-Municipality of Mabinay, Negros Oriental. Built and donated by
-**EAJ Web Development Services** (https://www.facebook.com/eajwebdev).
+Municipality of Mabinay, Negros Oriental: a project of the LGU, an initiative of the Municipal Mayor.
+Developed by **EAJ Web Development Services** (https://www.facebook.com/eajwebdev).
 
 | Module | What it is |
 | --- | --- |

@@ -86,7 +86,10 @@ it('shows the full EAJ logo and Facebook button on About', function () {
     $this->actingAs(User::factory()->admin()->create())->get('/admin/about')
         ->assertOk()
         ->assertSee('images/eaj/eaj-logo-full-on-light.png', false)
-        ->assertSee('Built and donated to the LGU of Mabinay by EAJ Web Development Services')
+        ->assertSee('A project of the LGU of Mabinay, an initiative of the Municipal Mayor')
+        ->assertSee('Developed by EAJ Web Development Services')
+        ->assertDontSee('donated')
+        ->assertSee('mailto:abriljredwin@gmail.com', false)
         ->assertSee('Edwin Abril Jr., Lead Developer')
         ->assertSee('Visit EAJ on Facebook');
 });
