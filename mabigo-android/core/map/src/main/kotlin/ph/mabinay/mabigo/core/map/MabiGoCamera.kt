@@ -30,6 +30,13 @@ class MabiGoCamera internal constructor(start: GeoPoint, startZoom: Float) {
     internal var map by mutableStateOf<MapLibreMap?>(null)
     internal var viewport = Viewport()
 
+    /**
+     * The free map area in dp (width x height), observable. Changes when the panel under the map
+     * grows or shrinks, so screens can key a [fit] on it and keep every pin in view.
+     */
+    var visibleAreaDp by mutableStateOf(0f to 0f)
+        internal set
+
     private var lastPoint = start
     private var lastZoom = startZoom
 

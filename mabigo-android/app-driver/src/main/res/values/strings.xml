@@ -124,16 +124,19 @@
     <string name="suspended_update_license">Update my license</string>
 
     <!-- Home -->
-    <string name="home_online">Online</string>
-    <string name="home_offline">Offline</string>
     <string name="home_go_online">Go Online</string>
     <string name="home_go_offline">Go Offline</string>
+    <string name="home_you_online">You\'re online</string>
+    <string name="home_waiting_bookings">Waiting for bookings…</string>
     <string name="home_switching">Please wait…</string>
     <string name="home_online_hint">You are receiving bookings. Your location is shared with the LGU while online.</string>
     <string name="home_offline_hint">Go online to receive bookings. No tracking while offline.</string>
     <string name="home_need_precise_location">MabiGo needs your precise location to go online.</string>
     <string name="home_need_gps">Please turn on location (GPS) to go online.</string>
-    <string name="home_queued">%1$d location points waiting to be sent</string>
+    <plurals name="home_queued">
+        <item quantity="one">%1$d location point waiting to be sent</item>
+        <item quantity="other">%1$d location points waiting to be sent</item>
+    </plurals>
     <string name="license_banner">Your license expires in %1$d day(s). Renew it and upload the new license to keep driving.</string>
     <string name="stat_trips_today">Trips today</string>
     <string name="stat_fares_today">Fares today</string>
@@ -147,14 +150,17 @@
 
     <!-- Offer -->
     <string name="offer_title">New booking!</string>
-    <string name="offer_distance">%1$.1f km to pickup</string>
+    <string name="offer_km">%1$.1f km</string>
+    <string name="offer_here">Here</string>
+    <string name="offer_tile_pickup">to pickup</string>
+    <string name="offer_tile_trip">trip</string>
+    <string name="offer_tile_fare">cash fare</string>
     <string name="offer_pickup">Pickup</string>
     <string name="offer_pickup_pin">Pin on the map</string>
     <string name="offer_dropoff">Drop-off</string>
     <string name="offer_dropoff_pin">Pin on the map</string>
     <string name="offer_passengers">Passengers: %1$d</string>
     <string name="offer_note">Note: %1$s</string>
-    <string name="offer_fare">About %1$s, cash</string>
     <string name="offer_accept">Accept</string>
     <string name="offer_decline">Decline</string>
     <string name="offer_taken">Already taken by another driver</string>
@@ -166,6 +172,9 @@
 
     <!-- Trip -->
     <string name="trip_title">Trip</string>
+    <string name="trip_stage_to_pickup">Going to pickup</string>
+    <string name="trip_stage_waiting">Waiting for passenger</string>
+    <string name="trip_stage_on_trip">On trip</string>
     <string name="trip_passenger_label">Passenger</string>
     <string name="trip_eta_pickup">About %1$d min to the pickup</string>
     <string name="trip_eta_dropoff">About %1$d min to the drop-off</string>

@@ -79,10 +79,21 @@ fun RideRoute(
     }
     BackHandler(onBack = onBack)
 
-    // Keep the important point in view: driver while tracking, else pickup.
-    val focus = (if (state.stage.isTracking) state.driverPosition else null) ?: state.ride?.pickup?.point
-    LaunchedEffect(focus) {
-        focus?.let { camera.animateTo(it, durationMillis = 800) }
+    // Keep both the driver and where they are heading in view (pickup, then drop-off), so the
+    // passenger can see how close the driver is. Before a driver is found: the pickup.
+    val nextStop = if (state.stage == RideStage.OnTrip) state.ride?.dropoff?.point else state.ride?.pickup?.point
+    val driver = state.driverPosition.takeIf { state.stage.isTracking }
+    val focus = if (state.stage == RideStage.Completed) {
+        listOfNotNull(state.ride?.pickup?.point, state.ride?.dropoff?.point) // the whole trip
+    } else {
+        listOfNotNull(driver, nextStop).ifEmpty { listOfNotNull(state.ride?.pickup?.point) }
+    }
+    LaunchedEffect(focus, camera.visibleAreaDp) {
+        when (focus.size) {
+            0 -> Unit
+            1 -> camera.animateTo(focus.single(), durationMillis = 800)
+            else -> camera.fit(focus, durationMillis = 800)
+        }
     }
 
     val shareSubject = stringResource(R.string.ride_share_subject)
@@ -200,6 +211,7 @@ fun RideScreen(
                     modifier = Modifier.fillMaxWidth().background(MabiColors.AmberTint, RoundedCornerShape(12.dp)).padding(12.dp),
                 )
             }
+            if (state.stage.isTracking || state.stage == RideStage.Completed) RideProgress(state.stage)
             when (state.stage) {
                 RideStage.Loading -> if (state.loadError != null) {
                     ErrorState(onRetry = onRetry, message = state.loadError.asString())

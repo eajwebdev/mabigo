@@ -2,7 +2,13 @@ package ph.mabinay.mabigo.driver.ui.home
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,8 +41,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -50,6 +58,8 @@ import ph.mabinay.mabigo.core.designsystem.R as DsR
 import ph.mabinay.mabigo.core.designsystem.brand.MabiGoLogoHorizontal
 import ph.mabinay.mabigo.core.designsystem.component.GpsOffBanner
 import ph.mabinay.mabigo.core.designsystem.component.LightStatusBarIcons
+import ph.mabinay.mabigo.core.designsystem.component.MabiButton
+import ph.mabinay.mabigo.core.designsystem.component.MabiButtonStyle
 import ph.mabinay.mabigo.core.designsystem.component.StatusChip
 import ph.mabinay.mabigo.core.designsystem.component.StatusTone
 import ph.mabinay.mabigo.core.designsystem.eaj.PoweredByEAJ
@@ -156,11 +166,9 @@ fun HomeScreen(
                     Text(self?.profile?.fullName ?: "", style = MaterialTheme.typography.titleMedium, color = MabiColors.Navy)
                     Text(listOfNotNull(self?.vehicle?.plateNo, self?.vehicle?.bodyNo).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MabiColors.Slate)
                 }
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    StatusChip(stringResource(if (state.online) R.string.home_online else R.string.home_offline), if (state.online) StatusTone.Success else StatusTone.Neutral)
-                    // Offers: live over Reverb, else polled every 5 s (prompt 09 fallback ladder).
-                    if (state.online) ConnectionChip(state.connection)
-                }
+                // Online/offline is the big card below; here only the link quality while online.
+                // Offers: live over Reverb, else polled every 5 s (prompt 09 fallback ladder).
+                if (state.online) ConnectionChip(state.connection)
             }
             OnlineSwitch(state, onToggleOnline)
             Text(
@@ -170,37 +178,95 @@ fun HomeScreen(
             state.message?.let { Banner(it.asString(), StatusTone.Danger) }
             StatsRow(state.stats)
             if (state.showBackgroundLocationCard) {
-                Column(Modifier.fillMaxWidth().background(MabiColors.White, RoundedCornerShape(14.dp)).clickable(onClick = onExplainBackground).padding(14.dp)) {
-                    Text(stringResource(R.string.bg_location_card_title), style = MaterialTheme.typography.titleSmall, color = MabiColors.Navy)
-                    Text(stringResource(R.string.bg_location_card_body), style = MaterialTheme.typography.bodySmall, color = MabiColors.Slate)
+                // Looks like something to do (amber + "Allow"), not like plain information.
+                Row(
+                    Modifier.fillMaxWidth()
+                        .background(StatusTone.Warning.container, RoundedCornerShape(14.dp))
+                        .clickable(role = Role.Button, onClick = onExplainBackground)
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(painterResource(DsR.drawable.ic_mabi_my_location), null, tint = StatusTone.Warning.content, modifier = Modifier.size(24.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.bg_location_card_title), style = MaterialTheme.typography.titleSmall, color = MabiColors.Navy)
+                        Text(stringResource(R.string.bg_location_card_body), style = MaterialTheme.typography.bodySmall, color = MabiColors.Navy)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        stringResource(R.string.bg_location_allow),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MabiColors.White,
+                        modifier = Modifier.background(MabiColors.Navy, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
+                    )
                 }
             }
             if (state.online && state.queued > 0) {
-                Text(stringResource(R.string.home_queued, state.queued), style = MaterialTheme.typography.bodySmall, color = MabiColors.Slate)
+                Text(pluralStringResource(R.plurals.home_queued, state.queued, state.queued), style = MaterialTheme.typography.bodySmall, color = MabiColors.Slate)
             }
         }
         Box(Modifier.navigationBarsPadding()) { PoweredByEAJ() }
     }
 }
 
-/** Big Go Online / Go Offline toggle (>= 120 dp, readable in sunlight). */
+/**
+ * Offline: one big navy "Go Online" card (>= 120 dp, readable in sunlight).
+ * Online: the state is the headline ("You're online, waiting for bookings") and "Go Offline" is a
+ * separate, quieter button, so a stray tap on the big card never takes a driver off the network.
+ */
 @Composable
 private fun OnlineSwitch(state: HomeUiState, onToggle: () -> Unit) {
-    val online = state.online
-    Box(
-        Modifier.fillMaxWidth().height(132.dp)
-            .background(if (online) MabiColors.Success else MabiColors.Navy, RoundedCornerShape(28.dp))
-            .clickable(role = Role.Switch, enabled = !state.switching, onClick = onToggle),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(18.dp).background(if (online) MabiColors.White else MabiColors.Disabled, CircleShape))
-            Spacer(Modifier.height(8.dp))
-            Text(
-                stringResource(when { state.switching -> R.string.home_switching; online -> R.string.home_go_offline; else -> R.string.home_go_online }),
-                style = MaterialTheme.typography.headlineMedium, color = MabiColors.White,
-            )
+    if (!state.online) {
+        Box(
+            Modifier.fillMaxWidth().height(132.dp)
+                .background(MabiColors.Navy, RoundedCornerShape(28.dp))
+                .clickable(role = Role.Switch, enabled = !state.switching, onClick = onToggle),
+            contentAlignment = Alignment.Center,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(18.dp).background(MabiColors.Disabled, CircleShape))
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(if (state.switching) R.string.home_switching else R.string.home_go_online),
+                    style = MaterialTheme.typography.headlineMedium, color = MabiColors.White,
+                )
+            }
         }
+        return
+    }
+    Column(
+        Modifier.fillMaxWidth()
+            .background(MabiColors.SuccessTint, RoundedCornerShape(28.dp))
+            .border(2.dp, MabiColors.Success, RoundedCornerShape(28.dp))
+            .padding(horizontal = 20.dp, vertical = 18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PulsingDot()
+            Spacer(Modifier.width(10.dp))
+            Text(stringResource(R.string.home_you_online), style = MaterialTheme.typography.headlineSmall, color = MabiColors.SuccessText)
+        }
+        Text(stringResource(R.string.home_waiting_bookings), style = MaterialTheme.typography.bodyMedium, color = MabiColors.Navy)
+        Spacer(Modifier.height(4.dp))
+        MabiButton(
+            text = stringResource(if (state.switching) R.string.home_switching else R.string.home_go_offline),
+            onClick = onToggle,
+            enabled = !state.switching,
+            style = MabiButtonStyle.Ghost,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+@Composable
+private fun PulsingDot() {
+    val pulse = rememberInfiniteTransition(label = "online")
+    val scale by pulse.animateFloat(1f, 2.2f, infiniteRepeatable(tween(1400), RepeatMode.Restart), label = "scale")
+    val fade by pulse.animateFloat(0.5f, 0f, infiniteRepeatable(tween(1400), RepeatMode.Restart), label = "alpha")
+    Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(14.dp).graphicsLayer { scaleX = scale; scaleY = scale; alpha = fade }.background(MabiColors.Success, CircleShape))
+        Box(Modifier.size(14.dp).background(MabiColors.Success, CircleShape))
     }
 }
 

@@ -123,6 +123,7 @@ class DriverScreensTest {
             }
         }
         compose.onNodeWithText("Go Offline").assertExists()
+        compose.onNodeWithText("You're online").assertExists()
         compose.onNodeWithText("Powered by EAJ Web Development Services").assertExists()
         shot("home_online")
     }

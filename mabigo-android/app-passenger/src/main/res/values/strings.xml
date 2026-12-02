@@ -56,6 +56,9 @@
     <string name="home_fare_unavailable">Ask the driver</string>
     <string name="home_distance_km">~%1$.1f km</string>
     <string name="home_book">Book MabiGo</string>
+    <string name="home_book_needs_dropoff">Choose where you are going to book.</string>
+    <string name="home_book_needs_pickup">Waiting for your location. Or drag the pink pin to your pickup.</string>
+    <string name="home_no_drivers_hint">No drivers online near you right now. You can still book; we will keep looking.</string>
     <string name="home_booking_as">Booking as %1$s · %2$s</string>
     <string name="home_fare_note">Fare follows the LGU-approved fare matrix. Pay the driver directly in cash.</string>
     <string name="home_error_no_pickup">Set your pickup point first.</string>
@@ -77,8 +80,9 @@
     <string name="dropoff_choose_on_map">Choose on map</string>
     <string name="dropoff_choose_on_map_hint">Drop a pin anywhere</string>
     <string name="dropoff_place">Place</string>
+    <string name="dropoff_section_places">Places</string>
+    <string name="dropoff_section_barangays">Barangays</string>
     <string name="dropoff_place_in">Place · Brgy. %1$s</string>
-    <string name="dropoff_barangay">Barangay</string>
     <string name="dropoff_empty_title">No matches</string>
     <string name="dropoff_empty_body">Try another name, or choose the spot on the map.</string>
 
@@ -187,4 +191,9 @@
     <string name="notif_cancelled_body">Sorry, your driver cancelled. Please book again.</string>
     <string name="notif_no_show_title">Ride closed</string>
     <string name="notif_no_show_body">The driver marked you as a no-show.</string>
+    <string name="ride_step_coming">Coming</string>
+    <string name="ride_step_arrived">Arrived</string>
+    <string name="ride_step_on_trip">On trip</string>
+    <string name="ride_step_done">Done</string>
+    <string name="ride_step_a11y">Step %1$d of %2$d: %3$s</string>
 </resources>

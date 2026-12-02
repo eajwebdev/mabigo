@@ -318,7 +318,8 @@ fun TripScreen(
             Row(Modifier.fillMaxWidth().statusBarsPadding().padding(10.dp).background(MabiColors.Navy, RoundedCornerShape(16.dp)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(ride?.code ?: stringResource(R.string.trip_title), style = MaterialTheme.typography.titleMedium, color = MabiColors.White, modifier = Modifier.weight(1f))
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    ride?.let { StatusChip(it.statusLabel ?: it.status.name, StatusTone.Brand) }
+                    // The driver's own words for the stage (the server label is written for passengers).
+                    ride?.let { StatusChip(driverStatusLabel(it.status) ?: it.statusLabel ?: it.status.name, StatusTone.Brand) }
                     ConnectionChip(state.connection)
                 }
             }
@@ -425,4 +426,12 @@ private fun TripPreview() {
             {}, {}, {}, {}, {}, {}, map = { Box(it.background(MabiColors.Line)) },
         )
     }
+}
+
+@Composable
+private fun driverStatusLabel(status: RideStatus): String? = when (status) {
+    RideStatus.Accepted -> stringResource(R.string.trip_stage_to_pickup)
+    RideStatus.Arrived -> stringResource(R.string.trip_stage_waiting)
+    RideStatus.OnTrip -> stringResource(R.string.trip_stage_on_trip)
+    else -> null
 }

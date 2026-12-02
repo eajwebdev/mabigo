@@ -5,13 +5,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
@@ -22,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -187,13 +192,40 @@ fun OfferScreen(state: OfferUiState, onAccept: () -> Unit, onDecline: () -> Unit
                 Text("${state.secondsLeft}", style = MaterialTheme.typography.headlineMedium, color = MabiColors.White)
             }
         }
-        Column(Modifier.weight(1f).fillMaxWidth().background(MabiColors.White, RoundedCornerShape(22.dp)).verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.offer_distance, offer.distanceToPickupKm ?: 0.0), style = MaterialTheme.typography.headlineMedium, color = MabiColors.Pink)
-            Line(stringResource(R.string.offer_pickup), offer.pickup.address ?: stringResource(R.string.offer_pickup_pin), offer.pickup.details)
-            Line(stringResource(R.string.offer_dropoff), offer.dropoff.label ?: offer.dropoff.details ?: stringResource(R.string.offer_dropoff_pin), offer.dropoff.details?.takeIf { offer.dropoff.label != null })
-            Text(stringResource(R.string.offer_passengers, offer.passengerCount), style = MaterialTheme.typography.titleMedium, color = MabiColors.Navy)
-            offer.note?.let { Text(stringResource(R.string.offer_note, it), style = MaterialTheme.typography.bodyLarge, color = MabiColors.Ink) }
-            offer.fareEstimate?.let { Text(stringResource(R.string.offer_fare, Peso.format(it)), style = MaterialTheme.typography.titleLarge, color = MabiColors.SuccessText) }
+        // Tiles + trip details scroll together on small phones; Accept/Decline stay at the bottom.
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            // The three numbers a driver decides on, big enough to read at a glance in sunlight.
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val toPickup = offer.distanceToPickupKm
+                Tile(
+                    value = if (toPickup != null && toPickup < 0.1) stringResource(R.string.offer_here) else stringResource(R.string.offer_km, toPickup ?: 0.0),
+                    label = stringResource(R.string.offer_tile_pickup),
+                    modifier = Modifier.weight(1f),
+                )
+                offer.estDistanceKm?.let { Tile(stringResource(R.string.offer_km, it), stringResource(R.string.offer_tile_trip), Modifier.weight(1f)) }
+                offer.fareEstimate?.let { Tile(Peso.format(it), stringResource(R.string.offer_tile_fare), Modifier.weight(1f), highlight = true) }
+            }
+            Column(
+                Modifier.fillMaxWidth().background(MabiColors.White, RoundedCornerShape(22.dp)).padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Stop(MabiColors.Success, stringResource(R.string.offer_pickup), offer.pickup.address ?: stringResource(R.string.offer_pickup_pin), offer.pickup.details)
+                Stop(MabiColors.Pink, stringResource(R.string.offer_dropoff), offer.dropoff.label ?: offer.dropoff.details ?: stringResource(R.string.offer_dropoff_pin), offer.dropoff.details?.takeIf { offer.dropoff.label != null })
+                Text(
+                    stringResource(R.string.offer_passengers, offer.passengerCount),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MabiColors.Navy,
+                    modifier = Modifier.background(MabiColors.Background, RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+                offer.note?.let {
+                    Text(
+                        stringResource(R.string.offer_note, it),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MabiColors.Ink,
+                        modifier = Modifier.fillMaxWidth().background(MabiColors.AmberTint, RoundedCornerShape(12.dp)).padding(12.dp),
+                    )
+                }
+            }
         }
         val closed = state.closedMessage
         if (closed != null) {
@@ -201,18 +233,36 @@ fun OfferScreen(state: OfferUiState, onAccept: () -> Unit, onDecline: () -> Unit
                 modifier = Modifier.fillMaxWidth().background(MabiColors.Danger, RoundedCornerShape(14.dp)).padding(14.dp))
             MabiButton(stringResource(R.string.offer_back_home), onClick = onDismiss, style = MabiButtonStyle.Ghost, modifier = Modifier.fillMaxWidth())
         } else {
-            MabiButton(stringResource(R.string.offer_accept), onClick = onAccept, loading = state.accepting, modifier = Modifier.fillMaxWidth())
+            MabiButton(stringResource(R.string.offer_accept), onClick = onAccept, loading = state.accepting, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp))
             MabiButton(stringResource(R.string.offer_decline), onClick = onDecline, enabled = !state.accepting, style = MabiButtonStyle.Ghost, modifier = Modifier.fillMaxWidth())
         }
     }
 }
 
 @Composable
-private fun Line(label: String, value: String, extra: String?) {
-    Column {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MabiColors.Slate)
-        Text(value, style = MaterialTheme.typography.titleMedium, color = MabiColors.Navy)
-        extra?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MabiColors.Ink) }
+private fun Tile(value: String, label: String, modifier: Modifier, highlight: Boolean = false) {
+    Column(
+        modifier
+            .background(if (highlight) MabiColors.SuccessTint else MabiColors.DeepNavy, RoundedCornerShape(16.dp))
+            .padding(vertical = 12.dp, horizontal = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(value, style = MaterialTheme.typography.titleLarge, color = if (highlight) MabiColors.SuccessText else MabiColors.White, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = if (highlight) MabiColors.Navy else MabiColors.White.copy(alpha = 0.8f))
+    }
+}
+
+/** One end of the trip, with a coloured dot like on the map (green pickup, pink drop-off). */
+@Composable
+private fun Stop(dot: Color, label: String, value: String, extra: String?) {
+    Row {
+        Box(Modifier.padding(top = 4.dp).size(12.dp).background(dot, CircleShape))
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MabiColors.Slate)
+            Text(value, style = MaterialTheme.typography.titleLarge, color = MabiColors.Navy)
+            extra?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = MabiColors.Ink) }
+        }
     }
 }
 
@@ -224,7 +274,7 @@ private fun OfferPreview() {
             OfferUiState(
                 loading = false, secondsLeft = 14,
                 offer = OfferDto(7, pickup = RidePointDto(9.73, 122.92, address = "Poblacion", details = "Near the chapel"), dropoff = RidePointDto(9.74, 122.93, label = "Public Market"),
-                    passengerCount = 2, note = "May dala akong bigas", distanceToPickupKm = 1.2, fareEstimate = 45.0),
+                    passengerCount = 2, note = "May dala akong bigas", distanceToPickupKm = 1.2, estDistanceKm = 3.4, fareEstimate = 45.0),
             ),
             {}, {}, {},
         )

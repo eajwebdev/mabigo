@@ -63,8 +63,7 @@ class AndroidAddressResolver @Inject constructor(
     }
 
     private fun format(address: Address): String? {
-        val line = address.getAddressLine(0)
-        if (!line.isNullOrBlank()) return line
+        AddressLabel.clean(address.getAddressLine(0))?.let { return it }
         return listOfNotNull(address.thoroughfare, address.subLocality, address.locality)
             .filter { it.isNotBlank() }
             .joinToString(", ")

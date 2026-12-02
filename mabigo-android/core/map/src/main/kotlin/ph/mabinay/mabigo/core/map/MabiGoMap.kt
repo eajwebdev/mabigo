@@ -86,6 +86,7 @@ fun MabiGoMap(
             )
         }
         camera.viewport = viewport
+        SideEffect { camera.visibleAreaDp = viewport.usableWidthDp to viewport.usableHeightDp }
         AndroidView(factory = { scene.create(camera) }, modifier = Modifier.fillMaxSize(), onRelease = { scene.release() })
         LaunchedEffect(viewport) { scene.applyViewport(viewport) }
     }

@@ -172,20 +172,36 @@ fun DropOffSearchScreen(
                     onAction = onChooseOnMap,
                     modifier = Modifier.align(Alignment.Center),
                 )
-                else -> LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp).navigationBarsPadding()) {
-                    items(state.results, key = { it.key() }) { item ->
-                        ResultRow(
-                            icon = DsR.drawable.ic_mabi_place,
-                            title = item.label,
-                            subtitle = when (item) {
-                                is DropOff.AtPlace -> item.place.barangayName?.let { stringResource(R.string.dropoff_place_in, it) }
-                                    ?: stringResource(R.string.dropoff_place)
-                                is DropOff.AtBarangay -> stringResource(R.string.dropoff_barangay)
-                                is DropOff.Pin -> null
-                            },
-                            onClick = { onSelect(item) },
-                        )
-                        HorizontalDivider(color = MabiColors.Line)
+                else -> {
+                    // Two labelled groups: landmarks people name first, then every barangay.
+                    val places = state.results.filterIsInstance<DropOff.AtPlace>()
+                    val barangays = state.results.filterIsInstance<DropOff.AtBarangay>()
+                    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp).navigationBarsPadding()) {
+                        if (places.isNotEmpty()) {
+                            item(key = "h-places") { SectionHeader(stringResource(R.string.dropoff_section_places), places.size) }
+                            items(places, key = { it.key() }) { item ->
+                                ResultRow(
+                                    icon = DsR.drawable.ic_mabi_place,
+                                    title = item.label,
+                                    subtitle = item.place.barangayName?.let { stringResource(R.string.dropoff_place_in, it) }
+                                        ?: stringResource(R.string.dropoff_place),
+                                    onClick = { onSelect(item) },
+                                )
+                                HorizontalDivider(color = MabiColors.Line)
+                            }
+                        }
+                        if (barangays.isNotEmpty()) {
+                            item(key = "h-barangays") { SectionHeader(stringResource(R.string.dropoff_section_barangays), barangays.size) }
+                            items(barangays, key = { it.key() }) { item ->
+                                ResultRow(
+                                    icon = DsR.drawable.ic_mabi_map,
+                                    title = item.label,
+                                    subtitle = null,
+                                    onClick = { onSelect(item) },
+                                )
+                                HorizontalDivider(color = MabiColors.Line)
+                            }
+                        }
                     }
                 }
             }
@@ -197,6 +213,16 @@ private fun DropOff.key(): String = when (this) {
     is DropOff.AtPlace -> "p${place.id}"
     is DropOff.AtBarangay -> "b${barangay.id}"
     is DropOff.Pin -> "pin$point"
+}
+
+@Composable
+private fun SectionHeader(title: String, count: Int) {
+    Text(
+        "$title · $count",
+        style = MaterialTheme.typography.labelLarge,
+        color = MabiColors.Slate,
+        modifier = Modifier.fillMaxWidth().background(MabiColors.Background).padding(top = 14.dp, bottom = 6.dp, start = 4.dp),
+    )
 }
 
 @Composable

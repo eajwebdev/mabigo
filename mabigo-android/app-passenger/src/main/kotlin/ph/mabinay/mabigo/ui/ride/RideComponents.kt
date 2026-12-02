@@ -227,3 +227,41 @@ fun CancelRideDialog(onConfirm: (String?) -> Unit, onDismiss: () -> Unit) {
 @Composable
 fun Dot(color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) =
     Box(modifier.size(10.dp).background(color, CircleShape))
+
+/**
+ * Where the ride is, at a glance: Coming -> Arrived -> On trip -> Done.
+ * Read as one sentence by TalkBack ("Step 2 of 4: Arrived").
+ */
+@Composable
+fun RideProgress(stage: RideStage, modifier: Modifier = Modifier) {
+    val steps = listOf(R.string.ride_step_coming, R.string.ride_step_arrived, R.string.ride_step_on_trip, R.string.ride_step_done)
+    val current = when (stage) {
+        RideStage.DriverComing -> 0
+        RideStage.DriverArrived -> 1
+        RideStage.OnTrip -> 2
+        RideStage.Completed -> 3
+        else -> return
+    }
+    val summary = stringResource(R.string.ride_step_a11y, current + 1, steps.size, stringResource(steps[current]))
+    Row(
+        modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = summary },
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        steps.forEachIndexed { index, label ->
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 5.dp)
+                        .background(if (index <= current) MabiColors.Pink else MabiColors.Line, RoundedCornerShape(3.dp)),
+                )
+                Text(
+                    stringResource(label),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = if (index == current) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (index <= current) MabiColors.Navy else MabiColors.Slate,
+                )
+            }
+        }
+    }
+}

@@ -51,6 +51,9 @@
     <string name="home_fare_estimate">Banabana nga plete (cash)</string>
     <string name="home_fare_unavailable">Pangutan-a ang driver</string>
     <string name="home_book">Book MabiGo</string>
+    <string name="home_book_needs_dropoff">Pilia kung asa ka padulong aron maka-book.</string>
+    <string name="home_book_needs_pickup">Gihulat pa ang imong lokasyon. O i-drag ang pink nga pin sa imong sakyanan.</string>
+    <string name="home_no_drivers_hint">Wala pay drayber nga online duol nimo karon. Maka-book gihapon ka; padayon mi sa pagpangita.</string>
     <string name="home_booking_as">Nag-book isip %1$s · %2$s</string>
     <string name="home_fare_note">Ang plete sumala sa fare matrix nga giaprobahan sa LGU. Bayri direkta ang driver og cash.</string>
     <string name="home_error_no_pickup">I-set una ang imong pickup.</string>
@@ -61,6 +64,8 @@
     <string name="dropoff_choose_on_map">Pilia sa mapa</string>
     <string name="dropoff_choose_on_map_hint">Ibutang ang pin bisan asa</string>
     <string name="dropoff_place">Lugar</string>
+    <string name="dropoff_section_places">Mga lugar</string>
+    <string name="dropoff_section_barangays">Mga barangay</string>
     <string name="dropoff_empty_title">Walay nakit-an</string>
     <string name="dropoff_empty_body">Sulayi ang laing ngalan, o pilia ang lugar sa mapa.</string>
     <string name="ride_title">Imong sakay</string>
@@ -140,4 +145,9 @@
     <string name="notif_cancelled_body">Pasayloa, gikansela sa imong driver. Palihug book pag-usab.</string>
     <string name="notif_no_show_title">Gisirado ang sakay</string>
     <string name="notif_no_show_body">Gimarkahan ka sa driver nga no-show.</string>
+    <string name="ride_step_coming">Padulong</string>
+    <string name="ride_step_arrived">Niabot na</string>
+    <string name="ride_step_on_trip">Nagbiyahe</string>
+    <string name="ride_step_done">Nahuman</string>
+    <string name="ride_step_a11y">Lakang %1$d sa %2$d: %3$s</string>
 </resources>

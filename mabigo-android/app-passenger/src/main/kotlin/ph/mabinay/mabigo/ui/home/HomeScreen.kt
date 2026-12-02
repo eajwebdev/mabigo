@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -106,9 +107,11 @@ fun HomeRoute(
             }
         }
     }
-    // Follow the pickup pin (GPS fix or search) unless the user is dragging it.
+    // Follow the pickup pin (GPS fix or search) unless the user is dragging it. Re-fit when the
+    // panel under the map changes height (e.g. the fare row appears) so both pins stay in view.
     val dropOffPoint = state.draft.dropOff?.point
-    LaunchedEffect(state.draft.pickup, dropOffPoint) {
+    val mapArea = if (dropOffPoint != null) camera.visibleAreaDp else null
+    LaunchedEffect(state.draft.pickup, dropOffPoint, mapArea) {
         val pickup = state.draft.pickup ?: return@LaunchedEffect
         if (dropOffPoint == null) camera.animateTo(pickup) else camera.fit(listOf(pickup, dropOffPoint))
     }
@@ -263,6 +266,14 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxWidth().background(MabiColors.AmberTint, RoundedCornerShape(12.dp)).padding(12.dp),
                     )
                 }
+                if (state.message == null && state.nearbyDrivers == 0 && state.draft.dropOff != null) {
+                    Text(
+                        stringResource(R.string.home_no_drivers_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MabiColors.Navy,
+                        modifier = Modifier.fillMaxWidth().background(MabiColors.AmberTint, RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
+                    )
+                }
                 MabiButton(
                     text = stringResource(R.string.home_book),
                     onClick = onBook,
@@ -270,6 +281,23 @@ fun HomeScreen(
                     loading = state.booking,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                // Say why the button is grey instead of leaving people guessing.
+                if (!state.canBook && !state.booking) {
+                    val why = when {
+                        state.draft.pickup == null -> R.string.home_book_needs_pickup
+                        state.draft.dropOff == null -> R.string.home_book_needs_dropoff
+                        else -> null
+                    }
+                    why?.let {
+                        Text(
+                            stringResource(it),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MabiColors.Slate,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
             }
         }
         Box(Modifier.navigationBarsPadding()) { PoweredByEAJ() }
