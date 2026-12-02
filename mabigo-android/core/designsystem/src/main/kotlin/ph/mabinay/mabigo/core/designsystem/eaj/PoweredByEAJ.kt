@@ -60,7 +60,6 @@ object Eaj {
     const val FACEBOOK_URL = "https://www.facebook.com/eajwebdev"
     const val NAME = "EAJ Web Development Services"
     const val LEAD = "Edwin Abril Jr., Lead Developer"
-    const val EMAIL = "abriljredwin@gmail.com"
 
     val Navy = Color(0xFF0A1235)
     val Pink = Color(0xFFD81B60)
@@ -75,16 +74,6 @@ fun openEajFacebook(context: Context) {
         context.startActivity(intent)
     } catch (e: ActivityNotFoundException) {
         Toast.makeText(context, context.getString(R.string.eaj_visit_fallback, Eaj.FACEBOOK_URL), Toast.LENGTH_LONG).show()
-    }
-}
-
-/** Opens the phone's mail app addressed to the developer. */
-fun emailEaj(context: Context) {
-    val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${Eaj.EMAIL}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    try {
-        context.startActivity(intent)
-    } catch (e: ActivityNotFoundException) {
-        Toast.makeText(context, Eaj.EMAIL, Toast.LENGTH_LONG).show()
     }
 }
 
@@ -170,18 +159,7 @@ fun EajAboutCard(modifier: Modifier = Modifier) {
             )
             Spacer(Modifier.height(4.dp))
             Text(stringResource(R.string.eaj_lead), style = MaterialTheme.typography.bodySmall, color = Color(0xFF64748B))
-            val emailLabel = stringResource(R.string.eaj_email_label)
-            Text(
-                text = stringResource(R.string.eaj_email),
-                style = MaterialTheme.typography.bodyMedium,
-                color = Eaj.Pink,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier
-                    .heightIn(min = 48.dp) // accessible touch target
-                    .clickable(role = Role.Button, onClickLabel = emailLabel) { emailEaj(context) }
-                    .padding(horizontal = 8.dp, vertical = 12.dp),
-            )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(16.dp))
             Button(
                 onClick = { openEajFacebook(context) },
                 colors = ButtonDefaults.buttonColors(containerColor = Eaj.Navy),

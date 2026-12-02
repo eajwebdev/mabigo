@@ -15,8 +15,6 @@
     <string name="eaj_logo_description">EAJ Web Development Services logo</string>
     <string name="eaj_logo_full_description">EAJ Web Development Services logo. Opens Facebook page.</string>
     <string name="eaj_about_credit">MabiGo is a project of the LGU of Mabinay, an initiative of the Municipal Mayor. Developed by EAJ Web Development Services.</string>
-    <string name="eaj_email" translatable="false">abriljredwin@gmail.com</string>
-    <string name="eaj_email_label">Email the developer</string>
     <string name="eaj_visit_facebook">Visit us on Facebook</string>
     <string name="eaj_visit_fallback">Visit %1$s</string>
 
