@@ -5,10 +5,10 @@ namespace App\Http\Resources;
 use App\Enums\DocumentStatus;
 use App\Enums\DriverStatus;
 use App\Models\Driver;
+use App\Support\PublicFile;
 use App\Support\Settings;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * GET /driver/me: everything the driver app needs to show
@@ -27,6 +27,7 @@ class DriverSelfResource extends JsonResource
         return [
             'id' => $this->id,
             'phone' => $this->user?->phone,
+            'google_email' => $this->user?->google_email,
             'status' => $this->status->value,
             'status_label' => $this->status->label(),
             'status_reason' => $this->status_reason,
@@ -61,7 +62,7 @@ class DriverSelfResource extends JsonResource
                 'expired' => $this->license_expires_at !== null && $this->licenseExpired(),
             ],
             'lgu_permit_no' => $this->lgu_permit_no,
-            'photo_url' => $this->photo_path ? Storage::disk('public')->url($this->photo_path) : null,
+            'photo_url' => PublicFile::url($this->photo_path),
             'rating_avg' => $this->rating_avg,
             'rating_count' => $this->rating_count,
             'documents' => DriverDocumentResource::collection($documents->values())->resolve(),

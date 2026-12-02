@@ -1,37 +1,38 @@
 <div wire:poll.20s>
     <x-admin.page-header title="Driver Approvals" subtitle="Oldest first. Check every photo against the typed details before approving." />
 
-    <x-admin.card :title="'Waiting for approval ('.$pending->count().')'" :padding="false">
-        <ul class="divide-y divide-slate-100">
+    <x-admin.card :title="'Waiting for approval ('.$pending->count().')'" icon="shield-check" :padding="false">
+        <ul class="divide-y divide-line">
             @forelse ($pending as $driver)
                 <li>
-                    <a href="{{ route('admin.approvals.review', $driver) }}" wire:navigate class="flex flex-col gap-2 px-5 py-4 hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between" data-pending-driver="{{ $driver->id }}">
-                        <div class="min-w-0">
-                            <p class="font-semibold">{{ $driver->displayName() }}</p>
-                            <p class="text-sm text-slate-brand">
-                                {{ $driver->vehicle_type?->label() }} · {{ $driver->vehicleNumber() ?? 'no plate' }} · {{ $driver->barangay?->name ?? 'no barangay' }}
-                            </p>
-                        </div>
-                        <div class="flex items-center gap-3 text-sm">
-                            <span class="text-slate-brand">{{ $driver->documents_count }} photos</span>
-                            <span class="text-slate-brand">submitted {{ $driver->submitted_at?->diffForHumans() ?? '—' }}</span>
-                            <span class="rounded-lg bg-pink px-3 py-1.5 font-semibold text-white">Review</span>
-                        </div>
+                    <a href="{{ route('admin.approvals.review', $driver) }}" wire:navigate class="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-slate-50 sm:flex-row sm:items-center" data-pending-driver="{{ $driver->id }}">
+                        <span class="flex min-w-0 flex-1 items-center gap-3">
+                            <x-admin.avatar :name="$driver->displayName()" :photo="$driver->photo_path" class="size-12" />
+                            <span class="min-w-0">
+                                <span class="block truncate font-semibold">{{ $driver->displayName() }}</span>
+                                <span class="block text-sm text-ink-soft">{{ $driver->vehicle_type?->label() }}, {{ $driver->vehicleNumber() ?? 'no plate' }}, {{ $driver->barangay?->name ?? 'no barangay' }}</span>
+                            </span>
+                        </span>
+                        <span class="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-soft">
+                            <span class="inline-flex items-center gap-1.5"><x-icon name="camera" class="size-4" />{{ $driver->documents_count }} photos</span>
+                            <span class="inline-flex items-center gap-1.5"><x-icon name="clock" class="size-4" />{{ $driver->submitted_at?->diffForHumans() ?? '—' }}</span>
+                            <span class="btn btn-primary ml-auto">Review</span>
+                        </span>
                     </a>
                 </li>
             @empty
-                <li class="px-5 py-10 text-center text-slate-brand">No drivers waiting. Salamat!</li>
+                <li><x-admin.empty icon="check-circle" title="No drivers waiting. Salamat!" text="New applications appear here as soon as a driver submits them." /></li>
             @endforelse
         </ul>
     </x-admin.card>
 
     @if ($resubmit->isNotEmpty())
-        <x-admin.card title="Asked to resubmit" class="mt-6" :padding="false">
-            <ul class="divide-y divide-slate-100 text-sm">
+        <x-admin.card title="Asked to resubmit" icon="rotate" class="mt-5" :padding="false">
+            <ul class="divide-y divide-line text-sm">
                 @foreach ($resubmit as $driver)
-                    <li class="flex items-center justify-between gap-3 px-5 py-3">
-                        <a href="{{ route('admin.drivers.show', $driver) }}" wire:navigate class="font-medium hover:text-pink">{{ $driver->displayName() }}</a>
-                        <span class="truncate text-slate-brand">{{ $driver->status_reason }}</span>
+                    <li class="flex flex-col gap-1 px-5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+                        <a href="{{ route('admin.drivers.show', $driver) }}" wire:navigate class="font-semibold hover:text-pink">{{ $driver->displayName() }}</a>
+                        <span class="text-ink-soft">{{ $driver->status_reason }}</span>
                     </li>
                 @endforeach
             </ul>

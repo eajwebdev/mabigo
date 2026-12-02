@@ -17,6 +17,7 @@ class GuestResource extends JsonResource
             'name' => $this->name,
             'phone' => $this->phone,
             'phone_verified' => $this->phone_verified_at !== null,
+            'google_email' => $this->google_email,
         ];
     }
 }

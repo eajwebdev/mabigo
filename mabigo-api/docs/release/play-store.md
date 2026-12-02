@@ -61,5 +61,5 @@ Data is encrypted in transit (HTTPS/WSS), not sold, not used for ads. Users can 
 3. **Production**: after the pilot fixes; staged rollout 20% → 100%.
 
 Release builds: set the upload keystore in `local.properties`/Gradle signing config (never commit the keystore),
-`MABIGO_RELEASE_API_BASE_URL`, `REVERB_RELEASE_HOST`, `REVERB_RELEASE_APP_KEY`, `MAPS_API_KEY` (restricted to the
-package + SHA-1), and `google-services.json` in each app module. Upload App Bundles (`bundleRelease`).
+`MABIGO_RELEASE_API_BASE_URL`, `REVERB_RELEASE_HOST`, `REVERB_RELEASE_APP_KEY` (the apps use MapLibre, no maps key)
+and `google-services.json` in each app module. Upload App Bundles (`bundleRelease`).

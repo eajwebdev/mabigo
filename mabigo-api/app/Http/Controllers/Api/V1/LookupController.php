@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Barangay;
 use App\Models\Driver;
 use App\Models\Place;
+use App\Services\Google\GoogleIdTokenVerifier;
 use App\Services\Rides\FareCalculator;
 use App\Support\Geo\Point;
 use App\Support\Settings;
@@ -53,6 +54,7 @@ class LookupController extends Controller
             'service_area' => config('mabigo.service_area'),
             'tracking' => config('mabigo.tracking'),
             'eaj_facebook_url' => Settings::string('eaj_facebook_url'),
+            'google_client_id' => GoogleIdTokenVerifier::clientId(), // null = hide "Continue with Google"
             'privacy_url' => url('/privacy'),
             'terms_url' => url('/terms'),
         ]);

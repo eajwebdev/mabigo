@@ -7,7 +7,7 @@
 
 @php
     $mark = $variant === 'dark' ? 'eaj-mark-on-dark.png' : 'eaj-mark-on-light.png';
-    $text = $variant === 'dark' ? 'text-white/80 hover:text-white' : 'text-slate-brand hover:text-navy';
+    $text = $variant === 'dark' ? 'text-white/80 hover:text-white' : 'text-ink-soft hover:text-navy';
 @endphp
 
 <a
@@ -16,7 +16,7 @@
     rel="noopener"
     title="Visit EAJ Web Development Services on Facebook"
     data-eaj-credit
-    {{ $attributes->merge(['class' => "inline-flex items-center gap-2 rounded-lg px-2 py-1 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-pink {$text}"]) }}
+    {{ $attributes->merge(['class' => "inline-flex min-h-11 items-center gap-2 rounded-lg px-2 py-1 text-sm transition-colors {$text}"]) }}
 >
     <img
         src="{{ asset('images/eaj/'.$mark) }}"

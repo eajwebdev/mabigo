@@ -3,9 +3,9 @@
 namespace App\Http\Resources;
 
 use App\Models\Driver;
+use App\Support\PublicFile;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * What a passenger sees about the assigned driver (Brief 3.4):
@@ -20,7 +20,7 @@ class DriverCardResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->displayName(),
-            'photo_url' => $this->photo_path ? Storage::disk('public')->url($this->photo_path) : null,
+            'photo_url' => PublicFile::url($this->photo_path),
             'phone' => $this->user?->phone,
             'vehicle_type' => $this->vehicle_type?->value,
             'plate' => $this->vehicleNumber(),

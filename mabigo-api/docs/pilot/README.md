@@ -18,7 +18,7 @@ For the EAJ team and the LGU office running the 2-week pilot in Mabinay.
 | Data Protection Officer contact | `/privacy` page (`resources/views/legal/privacy.blade.php`) | ☐ |
 
 Then: production server + Android-6-trusted certificate (`deploy/README.md`), SMS gateway account
-(`SMS_DRIVER=semaphore`), Firebase project (`google-services.json` in both apps), Google Maps keys.
+(`SMS_DRIVER=semaphore`), Firebase project (`google-services.json` in both apps), optional Google sign-in.
 
 ## Train LGU staff (1 hour)
 

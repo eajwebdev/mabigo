@@ -7,7 +7,6 @@
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../vendor/livewire/livewire/src/**/*.blade.php';
-@source '../../storage/framework/views/*.php';
 @source "../**/*.blade.php";
 @source "../**/*.js";
 
@@ -19,13 +18,88 @@
     --color-navy: #0a1235;
     --color-navy-deep: #1b2760;
     --color-pink: #d81b60;
+    --color-pink-dark: #b3124d; /* hover on pink: keeps white text above 4.5:1 */
     --color-pink-bright: #ff3d7f;
     --color-slate-brand: #64748b;
     --color-success: #22c55e;
+
+    /* Surfaces and lines */
+    --color-canvas: #f5f6fb;
+    --color-line: #e4e7f0;
+    --color-ink-soft: #55617a; /* secondary text, above 4.5:1 on white and canvas */
+
+    /* Chart series (validated for colour-blind separation) */
+    --color-chart-1: #d81b60;
+    --color-chart-2: #3b4fa8;
+
+    --shadow-card: 0 1px 2px rgb(10 18 53 / 0.04), 0 4px 16px -6px rgb(10 18 53 / 0.08);
+    --shadow-pop: 0 10px 40px -10px rgb(10 18 53 / 0.28);
+}
+
+@layer base {
+    button, summary, select, [role='button'], label:has(input[type='checkbox']) { cursor: pointer; }
+    button:disabled, select:disabled { cursor: not-allowed; }
+    :focus-visible { outline: 2px solid var(--color-pink); outline-offset: 2px; }
+    .on-navy :focus-visible { outline-color: #fff; }
+}
+
+/* ---------- Form controls, buttons and tables: one look everywhere */
+@layer components {
+    .field {
+        @apply block min-h-11 w-full rounded-xl border-line bg-white px-3.5 py-2 text-sm text-navy shadow-none transition-colors
+            placeholder:text-slate-500 hover:border-slate-300 focus:border-pink focus:ring-2 focus:ring-pink/20;
+    }
+    select.field { @apply pr-9; }
+    .check { @apply size-5 rounded-md border-slate-300 text-pink focus:ring-pink; }
+
+    .btn {
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors duration-200
+            focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-45;
+    }
+    .btn-primary { @apply bg-pink text-white; }
+    .btn-primary:not(:disabled):hover { @apply bg-pink-dark; }
+    .btn-navy { @apply bg-navy text-white hover:bg-navy-deep; }
+    .btn-danger { @apply bg-red-600 text-white; }
+    .btn-danger:not(:disabled):hover { @apply bg-red-700; }
+    .btn-success { @apply bg-green-700 text-white; }
+    .btn-success:not(:disabled):hover { @apply bg-green-800; }
+    .btn-ghost { @apply bg-white text-navy ring-1 ring-inset ring-line hover:bg-slate-50 hover:ring-slate-300; }
+    .btn-soft { @apply bg-slate-100 text-navy hover:bg-slate-200; }
+
+    .link { @apply font-semibold text-pink underline-offset-4 hover:underline; }
+
+    .icon-btn { @apply flex size-11 shrink-0 items-center justify-center rounded-xl text-ink-soft transition-colors hover:bg-slate-100 hover:text-navy; }
+
+    /* Data tables: header row on desktop, stacked cards on phones */
+    .data-table { @apply w-full text-left text-sm; }
+    .data-table thead th { @apply bg-slate-50/80 px-5 py-3 text-xs font-semibold whitespace-nowrap text-ink-soft; }
+    .data-table tbody td { @apply px-5 py-3.5 align-middle; }
+    .data-table tbody tr { @apply border-t border-line transition-colors hover:bg-slate-50/70; }
+    @media (max-width: 767px) {
+        .data-table.stack thead { @apply sr-only; }
+        .data-table.stack, .data-table.stack tbody, .data-table.stack tr, .data-table.stack td { @apply block w-full; }
+        .data-table.stack tbody tr { @apply px-4 py-3; }
+        .data-table.stack tbody td { @apply flex items-center justify-between gap-4 px-0 py-1.5 text-right; }
+        .data-table.stack tbody td[data-label]::before { content: attr(data-label); @apply shrink-0 text-left text-xs font-medium text-ink-soft; }
+        .data-table.stack tbody td.lead { @apply justify-start pb-2 text-left; }
+    }
 }
 
 /* Map markers (Leaflet divIcon) */
 .mabi-marker { background: transparent; border: 0; }
 .mabi-marker svg { display: block; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.35)); }
+.leaflet-container { font-family: var(--font-sans) !important; z-index: 0; isolation: isolate; }
+.leaflet-bar a { color: var(--color-navy) !important; }
+
 [x-cloak] { display: none !important; }
 
+/* ---------- Motion: only where it carries meaning, and off when the user asks */
+@keyframes pulse-ring { 0% { transform: scale(0.6); opacity: 0.7; } 100% { transform: scale(2.6); opacity: 0; } }
+@keyframes dash-move { to { stroke-dashoffset: -28; } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.pulse-ring { animation: pulse-ring 2s cubic-bezier(0.2, 0.6, 0.4, 1) infinite; }
+.dash-move { animation: dash-move 1.4s linear infinite; }
+.rise { animation: rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

@@ -8,6 +8,7 @@
         <li>A random device ID created by the app (not your phone's IMEI).</li>
         <li>Pickup and drop-off locations, landmarks, notes, number of passengers, ratings, reports and SOS alerts for each ride.</li>
         <li>A notification token, if you allow notifications.</li>
+        <li>Your Google name and email, only if you choose “Continue with Google” (optional).</li>
     </ul>
     <p><strong>Drivers:</strong></p>
     <ul>

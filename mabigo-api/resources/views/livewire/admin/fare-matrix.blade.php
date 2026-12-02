@@ -1,35 +1,40 @@
 <div>
     <x-admin.page-header title="Fare Matrix" subtitle="LGU-approved fares. The newest row whose effective date has arrived is used for estimates." />
-    <div class="grid gap-6 lg:grid-cols-3">
-        <x-admin.card title="Fares" class="lg:col-span-2" :padding="false">
+    <div class="grid items-start gap-5 lg:grid-cols-3">
+        <x-admin.card title="Fares" icon="peso" class="lg:col-span-2" :padding="false">
             <div class="overflow-x-auto">
-                <table class="min-w-full text-sm">
-                    <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-brand"><tr><th class="px-4 py-3">Vehicle</th><th class="px-4 py-3">Base</th><th class="px-4 py-3">Per km</th><th class="px-4 py-3">Minimum</th><th class="px-4 py-3">Effective</th><th class="px-4 py-3">Ordinance</th><th></th></tr></thead>
-                    <tbody class="divide-y divide-slate-100">
-                        @foreach ($rows as $row)
-                            <tr wire:key="fare-{{ $row->id }}" class="{{ $current[$row->vehicle_type->value] === $row->id ? 'bg-green-50' : '' }}">
-                                <td class="px-4 py-3 font-medium">{{ $row->vehicle_type->label() }} @if($current[$row->vehicle_type->value] === $row->id)<span class="ml-1 text-xs text-green-700">current</span>@endif</td>
-                                <td class="px-4 py-3">₱{{ number_format($row->base_fare, 2) }}</td>
-                                <td class="px-4 py-3">₱{{ number_format($row->per_km, 2) }}</td>
-                                <td class="px-4 py-3">₱{{ number_format($row->minimum_fare, 2) }}</td>
-                                <td class="px-4 py-3">{{ $row->effective_from->format('M j, Y') }}</td>
-                                <td class="px-4 py-3">{{ $row->ordinance_no ?: '—' }}</td>
-                                <td class="whitespace-nowrap px-4 py-3 text-right"><button wire:click="edit({{ $row->id }})" class="font-medium text-pink">Edit</button> <button wire:click="delete({{ $row->id }})" wire:confirm="Delete this fare row?" class="ml-2 text-slate-brand">Delete</button></td>
+                <table class="data-table stack">
+                    <thead><tr><th>Vehicle</th><th class="text-right">Base</th><th class="text-right">Per km</th><th class="text-right">Minimum</th><th>Effective</th><th>Ordinance</th><th><span class="sr-only">Actions</span></th></tr></thead>
+                    <tbody>
+                        @forelse ($rows as $row)
+                            @php $isCurrent = $current[$row->vehicle_type->value] === $row->id; @endphp
+                            <tr wire:key="fare-{{ $row->id }}" @class(['bg-green-50/60' => $isCurrent])>
+                                <td class="lead"><span class="flex items-center gap-3"><x-icon :name="$row->vehicle_type->value === 'pedicab' ? 'pedicab' : 'motorbike'" class="size-5 text-navy-deep" /><span class="font-semibold">{{ $row->vehicle_type->label() }}</span>@if($isCurrent)<span class="rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800">In use</span>@endif</span></td>
+                                <td data-label="Base" class="text-right tabular-nums">₱{{ number_format($row->base_fare, 2) }}</td>
+                                <td data-label="Per km" class="text-right tabular-nums">₱{{ number_format($row->per_km, 2) }}</td>
+                                <td data-label="Minimum" class="text-right tabular-nums">₱{{ number_format($row->minimum_fare, 2) }}</td>
+                                <td data-label="Effective" class="whitespace-nowrap">{{ $row->effective_from->format('M j, Y') }}</td>
+                                <td data-label="Ordinance">{{ $row->ordinance_no ?: '—' }}</td>
+                                <td><span class="flex justify-end"><button type="button" wire:click="edit({{ $row->id }})" class="icon-btn" aria-label="Edit fare" title="Edit"><x-icon name="pencil" class="size-4.5" /></button><button type="button" wire:click="delete({{ $row->id }})" wire:confirm="Delete this fare row?" class="icon-btn hover:text-red-700" aria-label="Delete fare" title="Delete"><x-icon name="trash" class="size-4.5" /></button></span></td>
                             </tr>
-                        @endforeach
+                        @empty
+                            <tr><td colspan="7"><x-admin.empty icon="peso" title="No fares yet" text="Add the fares from the LGU ordinance." class="w-full" /></td></tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>
         </x-admin.card>
-        <x-admin.card :title="$editing ? 'Edit fare' : 'Add fare'">
-            <form wire:submit="save" class="space-y-3">
-                <select wire:model="vehicle_type" class="w-full rounded-lg border-slate-300 text-sm" aria-label="Vehicle type"><option value="habal_habal">Habal-habal</option><option value="pedicab">Pedicab</option></select>
-                <x-admin.input label="Base fare (₱)" name="base_fare" type="number" step="0.01" wire:model="base_fare" />
-                <x-admin.input label="Per km (₱)" name="per_km" type="number" step="0.01" wire:model="per_km" />
-                <x-admin.input label="Minimum fare (₱)" name="minimum_fare" type="number" step="0.01" wire:model="minimum_fare" />
+        <x-admin.card :title="$editing ? 'Edit fare' : 'Add fare'" :icon="$editing ? 'pencil' : 'plus'">
+            <form wire:submit="save" class="space-y-4">
+                <x-admin.select label="Vehicle" name="vehicle_type" wire:model="vehicle_type"><option value="habal_habal">Habal-habal</option><option value="pedicab">Pedicab</option></x-admin.select>
+                <div class="grid grid-cols-2 gap-3">
+                    <x-admin.input label="Base fare (₱)" name="base_fare" type="number" step="0.01" min="0" wire:model="base_fare" />
+                    <x-admin.input label="Per km (₱)" name="per_km" type="number" step="0.01" min="0" wire:model="per_km" />
+                </div>
+                <x-admin.input label="Minimum fare (₱)" name="minimum_fare" type="number" step="0.01" min="0" wire:model="minimum_fare" />
                 <x-admin.input label="Effective from" name="effective_from" type="date" wire:model="effective_from" />
-                <x-admin.input label="Ordinance no." name="ordinance_no" wire:model="ordinance_no" />
-                <div class="flex gap-2"><x-admin.button type="submit" class="flex-1">Save</x-admin.button>@if($editing)<x-admin.button variant="ghost" wire:click="cancel">Cancel</x-admin.button>@endif</div>
+                <x-admin.input label="Ordinance no." name="ordinance_no" wire:model="ordinance_no" hint="Fares appear on the public site only with an ordinance number." />
+                <div class="flex gap-2"><x-admin.button type="submit" class="flex-1">Save fare</x-admin.button>@if($editing)<x-admin.button variant="ghost" wire:click="cancel">Cancel</x-admin.button>@endif</div>
             </form>
         </x-admin.card>
     </div>

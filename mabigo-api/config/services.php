@@ -43,6 +43,11 @@ return [
         'sender_name' => env('SMS_SENDER_NAME', 'MABIGO'),
     ],
 
+    // Sign in with Google (both apps). The OAuth "Web application" client id; empty = button hidden.
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+    ],
+
     // Admin panel Live Map (Android keys live in local.properties).
     'google_maps' => [
         'js_key' => env('GOOGLE_MAPS_JS_KEY'),

@@ -34,6 +34,7 @@ Route::match(['get', 'post'], '/broadcasting/auth', [BroadcastController::class,
 // ---------------------------------------------------------------- Passengers
 Route::prefix('guest')->group(function () {
     Route::post('/session', [GuestController::class, 'session'])->middleware('throttle:guest-session');
+    Route::post('/google', [GuestController::class, 'google'])->middleware('throttle:google');
     Route::post('/otp/request', [GuestController::class, 'requestOtp'])->middleware('throttle:otp');
 
     Route::middleware(['auth:sanctum', 'guest.active'])->group(function () {
@@ -71,6 +72,7 @@ Route::middleware('auth:sanctum')->group(function () {
 Route::prefix('driver')->group(function () {
     Route::post('/otp/request', [DriverAuthController::class, 'requestOtp'])->middleware('throttle:otp');
     Route::post('/otp/verify', [DriverAuthController::class, 'verifyOtp'])->middleware('throttle:otp-verify');
+    Route::post('/google', [DriverAuthController::class, 'google'])->middleware('throttle:google');
 
     Route::middleware(['auth:sanctum', 'driver'])->group(function () {
         Route::get('/me', [DriverAccountController::class, 'me']);

@@ -1,12 +1,5 @@
-@props(['variant' => 'primary', 'type' => 'button'])
+@props(['variant' => 'primary', 'type' => 'button', 'icon' => null])
 @php
-    $classes = match ($variant) {
-        'primary' => 'bg-pink text-white hover:bg-pink-bright',
-        'navy' => 'bg-navy text-white hover:bg-navy-deep',
-        'danger' => 'bg-red-600 text-white hover:bg-red-700',
-        'success' => 'bg-green-600 text-white hover:bg-green-700',
-        'ghost' => 'bg-white text-navy ring-1 ring-slate-300 hover:bg-slate-50',
-        default => 'bg-slate-100 text-navy hover:bg-slate-200',
-    };
+    $variantClass = in_array($variant, ['primary', 'navy', 'danger', 'success', 'ghost'], true) ? "btn-{$variant}" : 'btn-soft';
 @endphp
-<button type="{{ $type }}" {{ $attributes->merge(['class' => "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-pink focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 {$classes}"]) }}>{{ $slot }}</button>
+<button type="{{ $type }}" {{ $attributes->merge(['class' => "btn {$variantClass}"]) }}>@if ($icon)<x-icon :name="$icon" class="size-4.5" />@endif{{ $slot }}</button>

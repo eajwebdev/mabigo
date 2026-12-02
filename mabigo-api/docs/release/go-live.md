@@ -17,7 +17,8 @@ For EAJ and the LGU of Mabinay. Do not announce MabiGo to the public until every
 - [ ] Domain, VPS, and a TLS certificate trusted by Android 6
 - [ ] SMS gateway with registered sender name
 - [ ] Firebase project (service account on the server, `google-services.json` in both apps)
-- [ ] Google Maps keys: Android (package + SHA-1) and web (admin domain)
+- [ ] Google Maps key for the admin web map (optional, admin domain only). The Android apps use MapLibre and need no key
+- [ ] Optional: Google sign-in (`GOOGLE_CLIENT_ID`), see `docs/google-sign-in.md`
 - [ ] Release keystore created and backed up in two places
 
 ## 3. Server
@@ -34,7 +35,7 @@ php artisan mabigo:preflight        # must end without FAIL
 
 ## 4. Build and publish the apps
 
-In `mabigo-android/local.properties` set `MAPS_API_KEY`, `MABIGO_RELEASE_API_BASE_URL`, `REVERB_RELEASE_HOST`
+In `mabigo-android/local.properties` set `MABIGO_RELEASE_API_BASE_URL`, `REVERB_RELEASE_HOST`
 and `REVERB_RELEASE_APP_KEY`; create `keystore.properties`; raise `versionCode` and `versionName` in both apps.
 
 ```bash

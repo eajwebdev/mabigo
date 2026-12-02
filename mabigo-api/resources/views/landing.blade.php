@@ -1,4 +1,10 @@
 @php
+    $facts = [
+        ['shield-check', 'LGU-approved drivers', 'License and documents checked'],
+        ['user', 'No account needed', 'Just your name and number'],
+        ['map-pin', 'Live on the map', 'From acceptance to drop-off'],
+        ['peso', 'Pay in cash', 'See the fare before you book'],
+    ];
     $steps = [
         ['Open the app', 'Type your name and mobile number once. No account, no password.'],
         ['Set your trip', 'Your pickup is found by GPS. Choose the drop-off, the vehicle and how many will ride.'],
@@ -6,37 +12,37 @@
         ['Ride and pay cash', 'Pay the driver in cash, then rate the trip. Salamat sa pagsakay!'],
     ];
     $audiences = [
-        'For passengers' => [
+        ['For passengers', 'smartphone', [
             'Book a habal-habal or pedicab from your phone',
             'See the estimated fare before you book',
             'Follow your driver live on the map, with arrival time',
             'Call your driver, or share your trip with family',
             'Hold the SOS button to alert the LGU in an emergency',
-        ],
-        'For drivers' => [
+        ]],
+        ['For drivers', 'motorbike', [
             'Register with your license, selfie, vehicle photo and OR/CR',
             'Get nearby bookings after the LGU approves you',
             'Go online or offline any time you want',
             'See your trips, fares and rating for the day',
             'Get a reminder before your license expires',
-        ],
-        'For the LGU of Mabinay' => [
+        ]],
+        ['For the LGU of Mabinay', 'landmark', [
             'Check and approve every driver before they can work',
             'See all online drivers on one live map',
             'Replay any driver’s route for a chosen day',
             'Receive SOS alerts and passenger or driver reports',
             'Set fares by ordinance, and block abusive users',
-        ],
+        ]],
     ];
     $safety = [
-        ['LGU-approved drivers only', 'A driver cannot see bookings until an LGU admin has checked the license and documents.'],
-        ['Live trip sharing', 'Send a link so your family can follow the trip in their browser. No app needed.'],
-        ['SOS button', 'Alerts the LGU admin panel with your trip and location, and offers the hotline and 911.'],
-        ['Your data is protected', 'Trip location records are deleted after '.\App\Support\Settings::int('ride_locations_retention_days').' days. Drivers are not tracked when offline.'],
+        ['shield-check', 'LGU-approved drivers only', 'A driver cannot see bookings until an LGU admin has checked the license and documents.'],
+        ['share', 'Live trip sharing', 'Send a link so your family can follow the trip in their browser. No app needed.'],
+        ['siren', 'SOS button', 'Alerts the LGU admin panel with your trip and location, and offers the hotline and 911.'],
+        ['lock', 'Your data is protected', 'Trip location records are deleted after '.\App\Support\Settings::int('ride_locations_retention_days').' days. Drivers are not tracked when offline.'],
     ];
     $faqs = [
         ['Is MabiGo free?', 'Yes, the app is free. You only pay the fare, in cash, to your driver.'],
-        ['Do I need an account?', 'Passengers do not. Drivers must register and be approved by the LGU.'],
+        ['Do I need an account?', 'Passengers do not. You may use Google to fill in your name, but it is optional. Drivers must register and be approved by the LGU.'],
         ['Why does Android warn me when I install?', 'Android shows this for any app installed outside Google Play. Only install MabiGo from this page or from Google Play, and never from a link sent by a stranger.'],
         ['Does it work with weak signal?', 'Bookings need mobile data or Wi-Fi. If the live connection drops, the app keeps retrying and shows when the location was last updated. You can also call your driver.'],
         ['Which phones work?', 'Phones with Android 6.0 or newer and Google Play services. There is no iPhone app.'],
@@ -45,6 +51,7 @@
         'passenger' => ['MabiGo', 'For anyone who needs a ride in Mabinay.', 'Download MabiGo'],
         'driver' => ['MabiGo Driver', 'For habal-habal and pedicab drivers. LGU approval is required.', 'Download MabiGo Driver'],
     ];
+    $links = ['#features' => 'What it does', '#how' => 'How to book', '#safety' => 'Safety', '#faq' => 'Questions'];
 @endphp
 <!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
@@ -63,152 +70,190 @@
     @vite(['resources/css/app.css'])
 </head>
 <body class="bg-white font-sans text-navy antialiased">
-<a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3">Skip to content</a>
+<a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-3">Skip to content</a>
 
-<header class="sticky top-0 z-40 border-b border-white/10 bg-navy text-white">
-    <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+<header class="on-navy sticky top-0 z-40 bg-navy/95 text-white backdrop-blur">
+    <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <a href="{{ route('home') }}" aria-label="MabiGo home"><img src="{{ asset('images/mabigo/mabigo-logo-horizontal-white.svg') }}" alt="MabiGo" width="120" height="35" class="h-9 w-auto"></a>
-        <nav class="hidden items-center gap-6 text-sm font-medium md:flex" aria-label="Page">
-            <a href="#features" class="py-3 text-white/80 hover:text-white">What it does</a>
-            <a href="#how" class="py-3 text-white/80 hover:text-white">How to book</a>
-            <a href="#safety" class="py-3 text-white/80 hover:text-white">Safety</a>
-            <a href="#faq" class="py-3 text-white/80 hover:text-white">Questions</a>
+        <nav class="hidden items-center gap-1 text-sm font-medium md:flex" aria-label="Page">
+            @foreach ($links as $href => $label)
+                <a href="{{ $href }}" class="flex min-h-11 items-center rounded-xl px-4 text-white/80 transition-colors hover:bg-white/8 hover:text-white">{{ $label }}</a>
+            @endforeach
         </nav>
-        <a href="#download" class="inline-flex min-h-12 items-center rounded-xl bg-pink px-5 text-sm font-semibold hover:bg-pink-bright focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Download</a>
+        <a href="#download" class="btn btn-primary px-5"><x-icon name="download" class="size-4.5" />Download</a>
     </div>
 </header>
 
 <main id="main">
-    <section class="overflow-hidden bg-navy text-white">
-        <div class="mx-auto grid max-w-6xl items-end gap-10 px-4 pt-12 lg:grid-cols-[1.1fr_1fr] lg:pt-16">
-            <div class="pb-12 lg:self-center lg:pb-20">
-                <h1 class="text-4xl font-bold leading-tight sm:text-6xl">Sakay na,<br><span class="text-pink-bright">Mabinayanon!</span></h1>
-                <p class="mt-5 max-w-xl text-lg text-white/85">MabiGo is the habal-habal and pedicab booking app for the Municipality of Mabinay. Book a ride, see your LGU-approved driver coming on the map, and pay in cash.</p>
-                <div class="mt-8 flex flex-wrap gap-3">
-                    <a href="#download" class="inline-flex min-h-14 items-center rounded-xl bg-pink px-7 font-semibold hover:bg-pink-bright focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">Get the app</a>
-                    <a href="#how" class="inline-flex min-h-14 items-center rounded-xl border border-white/30 px-7 font-semibold hover:bg-white/10">How to book</a>
+    {{-- Hero --}}
+    <section class="on-navy relative overflow-hidden bg-navy text-white">
+        <x-route-art :trip="false" class="pointer-events-none absolute inset-0 size-full" />
+        <div class="relative mx-auto grid max-w-7xl gap-12 px-4 pt-14 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pt-20">
+            <div class="lg:self-center lg:pb-24">
+                <p class="rise inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-medium"><x-icon name="landmark" class="size-4.5" />Municipality of Mabinay, Negros Oriental</p>
+                <h1 class="rise mt-6 text-5xl font-bold leading-[1.05] tracking-tight sm:text-7xl" style="animation-delay:60ms">Sakay na,<br><span class="text-pink-bright">Mabinayanon!</span></h1>
+                <p class="rise mt-6 max-w-xl text-lg leading-relaxed text-white/85" style="animation-delay:120ms">MabiGo is the habal-habal and pedicab booking app of Mabinay. Book a ride, watch your LGU-approved driver come to you on the map, and pay in cash.</p>
+                <div class="rise mt-8 flex flex-wrap gap-3" style="animation-delay:180ms">
+                    <a href="#download" class="btn btn-primary min-h-14 px-7 text-base">Get the app</a>
+                    <a href="#how" class="btn min-h-14 px-7 text-base ring-1 ring-inset ring-white/30 hover:bg-white/10">How to book</a>
                 </div>
-                <p class="mt-5 text-sm text-white/70">Free · Android 6.0 or newer · No account for passengers</p>
+                <p class="rise mt-5 text-sm text-white/75" style="animation-delay:240ms">Free on Android 6.0 or newer. Passengers need no account.</p>
             </div>
-            <div class="flex justify-center gap-5" aria-hidden="true">
-                <img src="{{ asset('images/landing/app-welcome.webp') }}" alt="" width="480" height="1040" class="-mb-24 w-44 rounded-[1.75rem] border-4 border-white/15 sm:w-60">
-                <img src="{{ asset('images/landing/app-driver-offer.webp') }}" alt="" width="480" height="1040" class="-mb-36 mt-14 w-44 self-start rounded-[1.75rem] border-4 border-white/15 sm:w-60">
-            </div>
-        </div>
-    </section>
-
-    <section id="download" class="scroll-mt-20 bg-slate-50">
-        <div class="mx-auto max-w-6xl px-4 py-16">
-            <h2 class="text-3xl font-bold">Download the app</h2>
-            <p class="mt-2 text-slate-brand">Choose the app you need. Most people need only MabiGo.</p>
-            <div class="mt-8 grid gap-6 md:grid-cols-2">
-                @foreach ($apps as $key => [$name, $for, $button])
-                    @php $file = $downloads[$key]; @endphp
-                    <article class="flex flex-col rounded-2xl border border-slate-200 bg-white p-6" data-app="{{ $key }}">
-                        <div class="flex items-center gap-4">
-                            <img src="{{ asset('images/mabigo/mabigo-mark-'.($key === 'driver' ? 'white' : 'color').'.svg') }}" alt="" width="56" height="56" class="size-14 rounded-2xl p-2 {{ $key === 'driver' ? 'bg-pink' : 'bg-navy' }}">
-                            <div><h3 class="text-xl font-semibold">{{ $name }}</h3><p class="text-sm text-slate-brand">{{ $for }}</p></div>
-                        </div>
-                        @if ($file)
-                            <a href="{{ route('download', $key) }}" class="mt-6 inline-flex min-h-14 items-center justify-center rounded-xl px-6 font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy {{ $key === 'driver' ? 'bg-navy hover:bg-navy-deep' : 'bg-pink hover:bg-pink-bright' }}">{{ $button }}</a>
-                            <p class="mt-3 text-sm text-slate-brand">Version {{ $file['version'] }} · {{ number_format($file['size'] / 1048576, 1) }} MB · {{ \Illuminate\Support\Carbon::parse($file['published_at'])->format('M j, Y') }}</p>
-                            <details class="mt-2 text-xs text-slate-brand"><summary class="cursor-pointer py-2">Check the file (SHA-256)</summary><code class="block break-all">{{ $file['sha256'] }}</code></details>
-                        @else
-                            <p class="mt-6 flex min-h-14 items-center justify-center rounded-xl bg-slate-100 px-6 text-center font-semibold text-slate-brand">Not yet available for download</p>
-                            <p class="mt-3 text-sm text-slate-brand">The LGU will announce when the app is ready.</p>
-                        @endif
-                    </article>
-                @endforeach
-            </div>
-            <div class="mt-8 rounded-2xl border border-slate-200 bg-white p-6">
-                <h3 class="font-semibold">How to install (Unsaon pag-install)</h3>
-                <ol class="mt-3 list-decimal space-y-2 pl-5 text-slate-brand">
-                    <li>Tap the download button on your Android phone and wait for the file.</li>
-                    <li>Open the file. If Android asks, allow your browser to install apps.</li>
-                    <li>Tap <strong class="text-navy">Install</strong>, then open the app and allow location.</li>
-                </ol>
+            <div class="rise relative mx-auto flex h-[27rem] w-full max-w-md justify-center sm:h-[36rem] lg:h-[40rem]" style="animation-delay:160ms" aria-hidden="true">
+                <img src="{{ asset('images/landing/app-driver.webp') }}" alt="" width="540" height="1200" class="absolute right-0 top-20 w-[46%] rotate-6 rounded-[1.75rem] border-[6px] border-navy-deep shadow-pop sm:rounded-[2.25rem]">
+                <img src="{{ asset('images/landing/app-home.webp') }}" alt="" width="540" height="1200" fetchpriority="high" class="absolute left-[6%] top-0 w-[58%] rounded-[2rem] border-[6px] border-navy-deep shadow-pop sm:rounded-[2.5rem]">
             </div>
         </div>
     </section>
 
-    <section id="features" class="scroll-mt-20">
-        <div class="mx-auto max-w-6xl px-4 py-16">
-            <h2 class="text-3xl font-bold">What MabiGo does</h2>
-            <p class="mt-2 max-w-2xl text-slate-brand">One system connects passengers, drivers and the municipal government.</p>
-            <div class="mt-8 grid gap-10 md:grid-cols-3">
-                @foreach ($audiences as $title => $points)
-                    <div class="border-t-4 border-pink pt-5">
-                        <h3 class="text-xl font-semibold">{{ $title }}</h3>
-                        <ul class="mt-4 space-y-3 text-slate-600">
-                            @foreach ($points as $point)
-                                <li class="flex gap-3"><svg class="mt-1 size-4 shrink-0 text-pink" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.5 3.5L13 4.5"/></svg>{{ $point }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endforeach
-            </div>
-        </div>
+    {{-- Facts strip --}}
+    <section class="relative z-10 bg-white" aria-label="Why MabiGo">
+        <ul class="mx-auto -mt-8 grid max-w-7xl grid-cols-1 divide-line rounded-t-3xl bg-white px-4 py-8 max-sm:divide-y sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:divide-x">
+            @foreach ($facts as [$icon, $title, $text])
+                <li class="flex items-center gap-4 py-4 lg:px-6 lg:first:pl-0">
+                    <span class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-pink/8 text-pink"><x-icon :name="$icon" class="size-6" /></span>
+                    <span><span class="block font-semibold">{{ $title }}</span><span class="block text-sm text-ink-soft">{{ $text }}</span></span>
+                </li>
+            @endforeach
+        </ul>
     </section>
 
-    <section id="how" class="scroll-mt-20 bg-slate-50">
-        <div class="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 lg:grid-cols-[1fr_22rem]">
+    {{-- How to book --}}
+    <section id="how" class="scroll-mt-20 bg-canvas">
+        <div class="mx-auto grid max-w-7xl items-center gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[1fr_24rem] lg:gap-20">
             <div>
-                <h2 class="text-3xl font-bold">How to book a ride</h2>
-                <ol class="mt-8 space-y-6">
+                <h2 class="text-3xl font-bold tracking-tight sm:text-4xl">How to book a ride</h2>
+                <ol class="mt-10">
                     @foreach ($steps as $i => [$title, $text])
-                        <li class="flex gap-5"><span class="flex size-11 shrink-0 items-center justify-center rounded-full bg-navy font-bold text-white">{{ $i + 1 }}</span><div><h3 class="text-lg font-semibold">{{ $title }}</h3><p class="text-slate-600">{{ $text }}</p></div></li>
+                        <li class="relative flex gap-5 pb-9 last:pb-0">
+                            @unless ($loop->last)<span class="absolute left-[1.375rem] top-11 h-[calc(100%-2.75rem)] border-l-2 border-dashed border-pink/40" aria-hidden="true"></span>@endunless
+                            <span class="flex size-11 shrink-0 items-center justify-center rounded-full font-bold text-white {{ $loop->last ? 'bg-pink' : 'bg-navy' }}">{{ $i + 1 }}</span>
+                            <div class="pt-1.5"><h3 class="text-xl font-semibold">{{ $title }}</h3><p class="mt-1 max-w-lg leading-relaxed text-slate-600">{{ $text }}</p></div>
+                        </li>
                     @endforeach
                 </ol>
-                <p class="mt-8 text-sm text-slate-brand">Up to {{ $maxPassengers['habal_habal'] }} passengers on a habal-habal and {{ $maxPassengers['pedicab'] }} on a pedicab.</p>
+                <p class="mt-10 inline-flex items-center gap-3 rounded-2xl bg-white px-5 py-4 text-sm shadow-card"><x-icon name="users" class="text-pink" />Up to {{ $maxPassengers['habal_habal'] }} passengers on a habal-habal and {{ $maxPassengers['pedicab'] }} on a pedicab.</p>
                 @if ($fares)
-                    <h3 class="mt-8 text-lg font-semibold">Official fares</h3>
-                    <div class="mt-3 overflow-x-auto">
-                        <table class="w-full text-left text-sm">
-                            <thead><tr class="border-b border-slate-300"><th class="py-2 pr-4">Vehicle</th><th class="py-2 pr-4">Base</th><th class="py-2 pr-4">Per km</th><th class="py-2 pr-4">Minimum</th><th class="py-2">Ordinance</th></tr></thead>
+                    <h3 class="mt-10 text-xl font-semibold">Official fares</h3>
+                    <div class="mt-4 overflow-hidden rounded-2xl border border-line bg-white">
+                        <table class="data-table stack">
+                            <thead><tr><th>Vehicle</th><th class="text-right">Base</th><th class="text-right">Per km</th><th class="text-right">Minimum</th><th>Ordinance</th></tr></thead>
                             <tbody>
                                 @foreach ($fares as $fare)
-                                    <tr class="border-b border-slate-200"><td class="py-2 pr-4 font-medium">{{ $fare->vehicle_type->label() }}</td><td class="py-2 pr-4">₱{{ number_format($fare->base_fare, 2) }}</td><td class="py-2 pr-4">₱{{ number_format($fare->per_km, 2) }}</td><td class="py-2 pr-4">₱{{ number_format($fare->minimum_fare, 2) }}</td><td class="py-2">{{ $fare->ordinance_no }}</td></tr>
+                                    <tr><td class="lead font-semibold">{{ $fare->vehicle_type->label() }}</td><td data-label="Base" class="text-right tabular-nums">₱{{ number_format($fare->base_fare, 2) }}</td><td data-label="Per km" class="text-right tabular-nums">₱{{ number_format($fare->per_km, 2) }}</td><td data-label="Minimum" class="text-right tabular-nums">₱{{ number_format($fare->minimum_fare, 2) }}</td><td data-label="Ordinance">{{ $fare->ordinance_no }}</td></tr>
                                 @endforeach
                             </tbody>
                         </table>
                     </div>
                 @endif
             </div>
-            <img src="{{ asset('images/landing/app-on-trip.webp') }}" alt="MabiGo trip screen with the driver's name, LGU Verified badge, plate, call, share and SOS buttons" width="480" height="520" loading="lazy" class="mx-auto w-full max-w-sm rounded-3xl border border-slate-200">
+            <img src="{{ asset('images/landing/app-ride.webp') }}" alt="MabiGo trip screen: the driver's position on the map, the driver's name with an LGU Verified badge, the plate, and buttons to call, share the trip and send an SOS" width="540" height="1200" loading="lazy" class="mx-auto w-full max-w-72 rounded-[2.5rem] border-[6px] border-navy shadow-pop lg:max-w-none">
         </div>
     </section>
 
-    <section id="safety" class="scroll-mt-20">
-        <div class="mx-auto max-w-6xl px-4 py-16">
-            <h2 class="text-3xl font-bold">Safety</h2>
-            <dl class="mt-8 grid gap-x-12 gap-y-8 md:grid-cols-2">
-                @foreach ($safety as [$title, $text])
-                    <div><dt class="text-lg font-semibold">{{ $title }}</dt><dd class="mt-1 text-slate-600">{{ $text }}</dd></div>
+    {{-- What it does --}}
+    <section id="features" class="scroll-mt-20">
+        <div class="mx-auto max-w-7xl px-4 py-20 sm:px-6">
+            <h2 class="text-3xl font-bold tracking-tight sm:text-4xl">What MabiGo does</h2>
+            <p class="mt-3 max-w-2xl text-lg text-ink-soft">One system connects passengers, drivers and the municipal government.</p>
+            <div class="mt-10 grid gap-5 lg:grid-cols-3">
+                @foreach ($audiences as $i => [$title, $icon, $points])
+                    <article class="rounded-3xl p-7 {{ $i === 0 ? 'on-navy bg-navy text-white' : 'border border-line bg-white' }}">
+                        <span class="flex size-13 items-center justify-center rounded-2xl {{ $i === 0 ? 'bg-pink text-white' : 'bg-pink/8 text-pink' }}"><x-icon :name="$icon" class="size-6.5" /></span>
+                        <h3 class="mt-5 text-2xl font-semibold tracking-tight">{{ $title }}</h3>
+                        <ul class="mt-5 space-y-3.5 {{ $i === 0 ? 'text-white/85' : 'text-slate-600' }}">
+                            @foreach ($points as $point)
+                                <li class="flex gap-3"><x-icon name="check" stroke="2.6" class="mt-1 size-4 {{ $i === 0 ? 'text-pink-bright' : 'text-pink' }}" />{{ $point }}</li>
+                            @endforeach
+                        </ul>
+                    </article>
+                @endforeach
+            </div>
+        </div>
+    </section>
+
+    {{-- Safety --}}
+    <section id="safety" class="on-navy scroll-mt-20 bg-navy text-white">
+        <div class="mx-auto grid max-w-7xl gap-12 px-4 py-20 sm:px-6 lg:grid-cols-[22rem_1fr] lg:gap-20">
+            <div class="flex flex-col">
+                <h2 class="text-3xl font-bold tracking-tight sm:text-4xl">Safety comes with every ride</h2>
+                <p class="mt-4 leading-relaxed text-white/80">Before a driver can accept a single booking, the LGU has seen their license, their face and their vehicle.</p>
+                <div class="mt-8 rounded-2xl bg-red-700 p-5">
+                    <p class="flex items-center gap-3 font-semibold"><x-icon name="phone" />In an emergency</p>
+                    <p class="mt-2">Call <a href="tel:911" class="font-bold underline underline-offset-4">911</a>@if ($hotline) or the LGU hotline <a href="tel:{{ preg_replace('/[^\d+]/', '', $hotline) }}" class="font-bold underline underline-offset-4">{{ $hotline }}</a>@endif.</p>
+                </div>
+            </div>
+            <dl class="grid content-start gap-x-10 gap-y-10 sm:grid-cols-2">
+                @foreach ($safety as [$icon, $title, $text])
+                    <div>
+                        <dt class="flex items-center gap-4 text-lg font-semibold"><span class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white/10 text-pink-bright"><x-icon :name="$icon" class="size-6" /></span>{{ $title }}</dt>
+                        <dd class="mt-3 leading-relaxed text-white/80">{{ $text }}</dd>
+                    </div>
                 @endforeach
             </dl>
-            <p class="mt-10 rounded-2xl bg-navy px-6 py-5 text-white">In an emergency call <a href="tel:911" class="font-bold underline">911</a>@if ($hotline) or the LGU hotline <a href="tel:{{ preg_replace('/[^\d+]/', '', $hotline) }}" class="font-bold underline">{{ $hotline }}</a>@endif.</p>
         </div>
     </section>
 
-    <section id="faq" class="scroll-mt-20 bg-slate-50">
-        <div class="mx-auto max-w-3xl px-4 py-16">
-            <h2 class="text-3xl font-bold">Questions</h2>
-            <div class="mt-6 divide-y divide-slate-200 border-y border-slate-200">
+    {{-- Download --}}
+    <section id="download" class="scroll-mt-16 bg-canvas">
+        <div class="mx-auto max-w-7xl px-4 py-20 sm:px-6">
+            <h2 class="text-3xl font-bold tracking-tight sm:text-4xl">Download the app</h2>
+            <p class="mt-3 text-lg text-ink-soft">Choose the app you need. Most people need only MabiGo.</p>
+            <div class="mt-10 grid gap-5 lg:grid-cols-[1fr_1fr_20rem]">
+                @foreach ($apps as $key => [$name, $for, $button])
+                    @php $file = $downloads[$key]; @endphp
+                    <article class="flex flex-col rounded-3xl border border-line bg-white p-7 shadow-card" data-app="{{ $key }}">
+                        <div class="flex items-center gap-4">
+                            <img src="{{ asset('images/mabigo/mabigo-mark-'.($key === 'driver' ? 'white' : 'color-on-dark').'.svg') }}" alt="" width="64" height="64" class="size-16 shrink-0 rounded-2xl p-2.5 {{ $key === 'driver' ? 'bg-pink' : 'bg-navy' }}">
+                            <div><h3 class="text-2xl font-semibold tracking-tight">{{ $name }}</h3><p class="text-sm text-ink-soft">{{ $for }}</p></div>
+                        </div>
+                        <div class="mt-auto pt-7">
+                        @if ($file)
+                            <a href="{{ route('download', $key) }}" class="btn min-h-14 w-full text-base {{ $key === 'driver' ? 'btn-navy' : 'btn-primary' }}"><x-icon name="download" />{{ $button }}</a>
+                            <p class="mt-3 text-sm text-ink-soft">Version {{ $file['version'] }} · {{ number_format($file['size'] / 1048576, 1) }} MB · {{ \Illuminate\Support\Carbon::parse($file['published_at'])->format('M j, Y') }}</p>
+                            <details class="mt-1 text-xs text-ink-soft"><summary class="min-h-9 py-2">Check the file (SHA-256)</summary><code class="block break-all">{{ $file['sha256'] }}</code></details>
+                        @else
+                            <p class="flex min-h-14 items-center justify-center rounded-xl bg-slate-100 px-6 text-center font-semibold text-ink-soft">Not yet available for download</p>
+                            <p class="mt-3 text-sm text-ink-soft">The LGU will announce when the app is ready.</p>
+                        @endif
+                        </div>
+                    </article>
+                @endforeach
+                <div class="px-1 py-2 lg:px-4">
+                    <h3 class="font-semibold">How to install <span class="font-normal text-ink-soft">(Unsaon pag-install)</span></h3>
+                    <ol class="mt-4 space-y-4 text-sm leading-relaxed text-slate-600">
+                        @foreach (['Tap the download button on your Android phone and wait for the file.', 'Open the file. If Android asks, allow your browser to install apps.', 'Tap Install, then open the app and allow location.'] as $i => $text)
+                            <li class="flex gap-3"><span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-navy text-xs font-bold text-white">{{ $i + 1 }}</span><span class="pt-0.5">{{ $text }}</span></li>
+                        @endforeach
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {{-- Questions --}}
+    <section id="faq" class="scroll-mt-20">
+        <div class="mx-auto grid max-w-7xl gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[22rem_1fr] lg:gap-20">
+            <div>
+                <h2 class="text-3xl font-bold tracking-tight sm:text-4xl">Questions</h2>
+                <p class="mt-3 text-ink-soft">What people in Mabinay ask before their first ride.</p>
+            </div>
+            <div class="divide-y divide-line border-y border-line">
                 @foreach ($faqs as [$question, $answer])
-                    <details class="group py-1"><summary class="flex min-h-12 cursor-pointer items-center justify-between gap-4 font-semibold">{{ $question }}<span class="text-xl text-pink group-open:rotate-45" aria-hidden="true">+</span></summary><p class="pb-4 text-slate-600">{{ $answer }}</p></details>
+                    <details class="group"><summary class="flex min-h-16 list-none items-center justify-between gap-4 text-lg font-semibold [&::-webkit-details-marker]:hidden">{{ $question }}<x-icon name="plus" class="text-pink transition-transform group-open:rotate-45" /></summary><p class="max-w-2xl pb-6 leading-relaxed text-slate-600">{{ $answer }}</p></details>
                 @endforeach
             </div>
         </div>
     </section>
 </main>
 
-<footer class="bg-navy text-white">
-    <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-5 px-4 py-8 text-sm md:flex-row">
-        <span class="text-white/70">&copy; {{ now()->year }} MabiGo · Municipality of Mabinay, Negros Oriental</span>
-        <nav class="flex gap-6" aria-label="Footer">
-            <a href="{{ route('legal.privacy') }}" class="py-3 hover:underline">Privacy</a>
-            <a href="{{ route('legal.terms') }}" class="py-3 hover:underline">Terms</a>
-            <a href="{{ route('admin.login') }}" class="py-3 hover:underline">LGU admin</a>
+<footer class="on-navy bg-navy text-white">
+    <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-8 text-sm sm:px-6 lg:flex-row">
+        <span class="text-center text-white/75">&copy; {{ now()->year }} MabiGo · Municipality of Mabinay, Negros Oriental</span>
+        <nav class="flex gap-2" aria-label="Footer">
+            <a href="{{ route('legal.privacy') }}" class="flex min-h-11 items-center px-3 hover:underline">Privacy</a>
+            <a href="{{ route('legal.terms') }}" class="flex min-h-11 items-center px-3 hover:underline">Terms</a>
+            <a href="{{ route('admin.login') }}" class="flex min-h-11 items-center px-3 hover:underline">LGU admin</a>
         </nav>
         <x-eaj-credit variant="dark" />
     </div>

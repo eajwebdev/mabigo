@@ -15,38 +15,37 @@
     @endif
     @vite(['resources/css/app.css', 'resources/js/share.js'])
 </head>
-<body class="flex min-h-full flex-col bg-slate-50 font-sans text-navy antialiased">
-    <header class="flex items-center justify-between bg-white px-4 py-3 shadow-sm">
-        <img src="{{ asset('images/mabigo/mabigo-logo-horizontal-notag.svg') }}" alt="MabiGo" class="h-8 w-auto">
-        <span class="text-sm text-slate-brand">Trip {{ $ride->code }}</span>
+<body class="flex min-h-full flex-col bg-canvas font-sans text-navy antialiased">
+    <header class="on-navy flex min-h-14 items-center justify-between gap-3 bg-navy px-4 py-2 text-white">
+        <a href="{{ route('home') }}" aria-label="MabiGo home"><img src="{{ asset('images/mabigo/mabigo-logo-horizontal-white.svg') }}" alt="MabiGo" width="110" height="32" class="h-8 w-auto"></a>
+        <span class="text-sm text-white/80">Trip {{ $ride->code }}</span>
     </header>
 
     <main class="mx-auto w-full max-w-3xl flex-1 p-4" data-share data-endpoint="{{ route('trip.share.status', $ride->share_token) }}">
-        <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div class="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
             <div data-map class="h-[55vh] min-h-72 w-full"></div>
-            <div class="space-y-3 p-4">
-                <div class="flex items-center justify-between">
-                    <p class="text-lg font-semibold" data-status>{{ $ride->status->label() }}</p>
-                    <p class="text-sm font-medium text-pink" data-eta></p>
+            <div class="space-y-4 p-5">
+                <div class="flex items-center justify-between gap-3">
+                    <p class="text-xl font-bold" data-status>{{ $ride->status->label() }}</p>
+                    <p class="font-semibold text-pink" data-eta></p>
                 </div>
-                <p class="text-sm text-slate-brand" data-updated></p>
+                <p class="text-sm text-ink-soft" data-updated></p>
                 @if ($driver && $ride->status->hasDriver())
-                    <div class="flex items-center gap-3 rounded-xl bg-slate-50 p-3">
-                        @if ($driver->photo_path)
-                            <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($driver->photo_path) }}" alt="" class="size-14 rounded-full object-cover">
-                        @endif
-                        <div>
-                            <p class="font-semibold">{{ $driver->displayName() }} <span class="ml-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800">LGU Verified</span></p>
-                            <p class="text-sm text-slate-brand">{{ $driver->vehicle_type?->label() }} · <span class="font-semibold text-navy">{{ $driver->vehicleNumber() }}</span> · {{ $driver->vehicle_color }}</p>
+                    <div class="flex items-center gap-4 rounded-2xl bg-slate-50 p-4">
+                        <x-admin.avatar :name="$driver->displayName()" :photo="$driver->photo_path" class="size-14" />
+                        <div class="min-w-0">
+                            <p class="font-semibold">{{ $driver->displayName() }}</p>
+                            <p class="mt-0.5 inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800"><x-icon name="shield-check" class="size-3.5" />LGU Verified</p>
+                            <p class="mt-1 text-sm text-ink-soft">{{ $driver->vehicle_type?->label() }}, <span class="font-semibold text-navy">{{ $driver->vehicleNumber() }}</span> {{ $driver->vehicle_color }}</p>
                         </div>
                     </div>
                 @endif
-                <p class="text-xs text-slate-brand">In an emergency call 911 or the Mabinay LGU.</p>
+                <p class="text-sm text-ink-soft">In an emergency call <a href="tel:911" class="link">911</a> or the Mabinay LGU.</p>
             </div>
         </div>
     </main>
 
-    <footer class="flex justify-center border-t border-slate-200 bg-white py-4">
+    <footer class="flex justify-center border-t border-line bg-white py-3">
         <x-eaj-credit />
     </footer>
 </body>

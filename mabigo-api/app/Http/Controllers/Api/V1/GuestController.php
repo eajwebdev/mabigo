@@ -10,6 +10,8 @@ use App\Http\Resources\GuestResource;
 use App\Models\BlockedContact;
 use App\Models\Guest;
 use App\Rules\PhMobile;
+use App\Services\Google\GoogleIdentity;
+use App\Services\Google\GoogleIdTokenVerifier;
 use App\Services\OtpService;
 use App\Support\PhoneNumber;
 use App\Support\Settings;
@@ -19,9 +21,9 @@ use Illuminate\Http\Request;
 /** Passengers: no registration, just a guest session per device (Brief 3.1). */
 class GuestController extends Controller
 {
-    public function __construct(private readonly OtpService $otp) {}
+    public function __construct(private readonly OtpService $otp, private readonly GoogleIdTokenVerifier $google) {}
 
-    /** POST /guest/session { device_uuid, name, phone, otp_code? } */
+    /** POST /guest/session { device_uuid, name, phone, otp_code?, google_id_token? } */
     public function session(Request $request): JsonResponse
     {
         $data = $request->validate([
@@ -29,13 +31,15 @@ class GuestController extends Controller
             'name' => ['required', 'string', 'min:2', 'max:150'],
             'phone' => ['required', 'string', new PhMobile],
             'otp_code' => ['nullable', 'digits:6'],
+            'google_id_token' => ['nullable', 'string', 'max:4096'],
         ]);
 
+        $identity = filled($data['google_id_token'] ?? null) ? $this->google->verify($data['google_id_token']) : null;
         $uuid = strtolower($data['device_uuid']);
         $phone = PhoneNumber::normalize($data['phone']);
         $guest = Guest::query()->where('device_uuid', $uuid)->first();
 
-        $this->ensureNotBlocked($phone, $uuid, $guest);
+        $this->ensureNotBlocked($phone, $uuid, $guest, $identity);
 
         $verifiedAt = ($guest && $guest->phone === $phone) ? $guest->phone_verified_at : null;
 
@@ -54,7 +58,7 @@ class GuestController extends Controller
             'phone' => $phone,
             'phone_verified_at' => $verifiedAt,
             'last_seen_at' => now(),
-        ]);
+        ] + ($identity ? ['google_sub' => $identity->sub, 'google_email' => $identity->email] : []));
 
         $guest->tokens()->delete();
         $token = $guest->createToken('guest', ['guest'])->plainTextToken;
@@ -63,6 +67,24 @@ class GuestController extends Controller
             'token' => $token,
             'guest' => GuestResource::make($guest),
         ], $guest->wasRecentlyCreated ? 201 : 200);
+    }
+
+    /**
+     * POST /guest/google { google_id_token }: fills in the welcome form.
+     * Optional: passengers still need no account (Brief 3.1). The name and number come from this
+     * Google account's last trip profile, so a new phone does not have to be set up again.
+     */
+    public function google(Request $request): JsonResponse
+    {
+        $data = $request->validate(['google_id_token' => ['required', 'string', 'max:4096']]);
+        $identity = $this->google->verify($data['google_id_token']);
+        $known = Guest::query()->where('google_sub', $identity->sub)->latest('last_seen_at')->first();
+
+        return response()->json([
+            'name' => $known?->name ?? $identity->name,
+            'email' => $identity->email,
+            'phone' => $known?->phone,
+        ]);
     }
 
     /** POST /guest/otp/request { phone } (only when require_passenger_otp is on) */
@@ -135,11 +157,12 @@ class GuestController extends Controller
         return response()->json(['message' => 'Saved.']);
     }
 
-    private function ensureNotBlocked(string $phone, ?string $uuid, ?Guest $guest): void
+    private function ensureNotBlocked(string $phone, ?string $uuid, ?Guest $guest, ?GoogleIdentity $identity = null): void
     {
         $blocked = BlockedContact::isBlocked($phone, $uuid)
             || ($guest?->isTemporarilyBlocked() ?? false)
-            || Guest::query()->where('phone', $phone)->where('blocked_until', '>', now())->exists();
+            || Guest::query()->where('phone', $phone)->where('blocked_until', '>', now())->exists()
+            || ($identity && Guest::query()->where('google_sub', $identity->sub)->where('blocked_until', '>', now())->exists());
 
         if ($blocked) {
             throw EnsureGuestActive::blocked();

@@ -24,13 +24,15 @@ class Guest extends Authenticatable
         'name',
         'phone',
         'phone_verified_at',
+        'google_sub',
+        'google_email',
         'fcm_token',
         'no_show_count',
         'blocked_until',
         'last_seen_at',
     ];
 
-    protected $hidden = ['fcm_token'];
+    protected $hidden = ['fcm_token', 'google_sub'];
 
     protected function casts(): array
     {
