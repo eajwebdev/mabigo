@@ -30,9 +30,16 @@
         <x-admin.card title="Asked to resubmit" icon="rotate" class="mt-5" :padding="false">
             <ul class="divide-y divide-line text-sm">
                 @foreach ($resubmit as $driver)
-                    <li class="flex flex-col gap-1 px-5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-                        <a href="{{ route('admin.drivers.show', $driver) }}" wire:navigate class="font-semibold hover:text-pink">{{ $driver->displayName() }}</a>
-                        <span class="text-ink-soft">{{ $driver->status_reason }}</span>
+                    <li>
+                        <a href="{{ route('admin.drivers.show', $driver) }}" wire:navigate class="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-slate-50">
+                            <x-admin.avatar :name="$driver->displayName()" :photo="$driver->photo_path" />
+                            <span class="min-w-0 flex-1">
+                                <span class="block font-semibold">{{ $driver->displayName() }}</span>
+                                <span class="block text-ink-soft">{{ $driver->status_reason }}</span>
+                            </span>
+                            <span class="hidden shrink-0 text-xs text-ink-soft sm:block">Waiting for the driver</span>
+                            <x-icon name="chevron-right" class="size-4.5 shrink-0 text-slate-400" />
+                        </a>
                     </li>
                 @endforeach
             </ul>

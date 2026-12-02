@@ -66,7 +66,7 @@ it('blocks approval while a document is not accepted', function () {
     $driver->documents()->where('type', '!=', 'license_back')->update(['status' => DocumentStatus::Accepted->value]);
 
     Livewire::test(Review::class, ['driver' => $driver])
-        ->assertSee('Approve is disabled')
+        ->assertSee('Before you can approve')
         ->assertSee('License back is not accepted yet.')
         ->call('openConfirm', 'approve')->call('confirm')
         ->assertHasErrors('action');

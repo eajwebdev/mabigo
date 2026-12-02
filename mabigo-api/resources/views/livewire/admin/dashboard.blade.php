@@ -11,6 +11,35 @@
         <x-admin.alert tone="warning"><span class="font-semibold">{{ $expiring }}</span> approved {{ \Illuminate\Support\Str::plural('driver', $expiring) }} with a license expiring within 30 days. <a href="{{ route('admin.drivers', ['expiring' => 1]) }}" wire:navigate class="font-semibold underline">See who</a></x-admin.alert>
     @endif
 
+    @php $setupDone = collect($setup)->where('done', true)->count(); @endphp
+    @if ($setupDone < count($setup))
+        <section class="mb-5 overflow-hidden rounded-2xl border border-amber-200 bg-white shadow-card" data-setup-checklist x-data="{ open: true }">
+            <button type="button" @click="open = !open" class="flex w-full items-center gap-3 px-5 py-4 text-left" :aria-expanded="open">
+                <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700"><x-icon name="alert" /></span>
+                <span class="min-w-0 flex-1">
+                    <span class="block font-semibold text-navy">Finish setup before going live</span>
+                    <span class="block text-sm text-ink-soft">{{ $setupDone }} of {{ count($setup) }} done. Passengers see these in the apps and on the public site.</span>
+                </span>
+                <span class="hidden h-2 w-32 overflow-hidden rounded-full bg-amber-100 sm:block" aria-hidden="true"><span class="block h-full rounded-full bg-amber-500" style="width: {{ round($setupDone / count($setup) * 100) }}%"></span></span>
+                <x-icon name="chevron-right" class="size-5 text-slate-400 transition-transform" x-bind:class="open && 'rotate-90'" />
+            </button>
+            <ul x-show="open" x-collapse class="divide-y divide-line border-t border-line">
+                @foreach ($setup as $item)
+                    <li class="flex items-center gap-3 px-5 py-2.5">
+                        @if ($item['done'])
+                            <x-icon name="check-circle" class="size-5 shrink-0 text-green-700" />
+                            <span class="flex-1 text-sm text-ink-soft line-through decoration-slate-300">{{ $item['label'] }}</span>
+                        @else
+                            <span class="size-5 shrink-0 rounded-full border-2 border-amber-400" aria-hidden="true"></span>
+                            <span class="flex-1 text-sm font-medium">{{ $item['label'] }}</span>
+                            <a href="{{ $item['href'] }}" class="btn btn-ghost min-h-9 px-3 text-xs">{{ $item['action'] }}</a>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <x-admin.stat label="Drivers online now" :value="$online" icon="users" :href="route('admin.live-map')" tone="green" :note="'of '.$approved.' approved'" />
         <x-admin.stat label="Rides today" :value="$ridesToday" icon="route" :href="route('admin.rides', ['date' => today()->toDateString()])" :note="$activeRides.' in progress'" tone="pink" />

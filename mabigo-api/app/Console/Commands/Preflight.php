@@ -2,13 +2,10 @@
 
 namespace App\Console\Commands;
 
-use App\Enums\VehicleType;
-use App\Models\AuditLog;
-use App\Models\FareMatrix;
 use App\Models\User;
 use App\Support\AppDownloads;
 use App\Support\Heartbeat;
-use App\Support\Settings;
+use App\Support\LguSetup;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
@@ -67,7 +64,7 @@ class Preflight extends Command
     /** @return array<string, list<array{0: string, 1: callable, 2: string, 3: bool}>> */
     private function checks(): array
     {
-        $real = fn (?string $value): bool => ! in_array(trim((string) $value), ['', 'TODO'], true);
+        $real = LguSetup::isReal(...);
 
         return [
             'Security' => [
@@ -93,13 +90,10 @@ class Preflight extends Command
                 ['Push notifications (FCM)', fn () => $this->firebaseReady(), 'put the Firebase service-account JSON at FIREBASE_CREDENTIALS', true],
                 ['Google Maps in admin', fn () => $real(config('services.google_maps.js_key')), 'set GOOGLE_MAPS_JS_KEY (restricted to the admin domain)', false],
             ],
-            'Official LGU data' => [
-                ['LGU hotline', fn () => $real(Settings::string('lgu_hotline')), 'Admin > Settings > LGU hotline (used by SOS)', true],
-                ['Fare ordinance', fn () => collect(VehicleType::cases())->every(fn ($type) => $real(FareMatrix::current($type)?->ordinance_no)), 'Admin > Fare Matrix: enter the approved fares and ordinance number', true],
-                ['Official barangay list', fn () => AuditLog::query()->where('action', 'barangays.imported')->exists(), 'run php artisan mabigo:import-barangays with the LGU list', true],
-                ['Data Protection Officer', fn () => $real(Settings::string('dpo_contact')), 'Admin > Settings > Data Protection Officer', true],
-                ['Privacy policy approved by the LGU', fn () => Settings::bool('legal_approved'), 'Admin > Settings, after the DPO approves the text (RA 10173)', true],
-            ],
+            'Official LGU data' => array_map(
+                fn (array $item) => [$item['label'], fn () => $item['done'], $item['fix'], true],
+                LguSetup::items(),
+            ),
             'Apps' => [
                 ['MabiGo APK published', fn () => AppDownloads::current('passenger') !== null, 'php artisan mabigo:publish-apk passenger <file> <version>', true],
                 ['MabiGo Driver APK published', fn () => AppDownloads::current('driver') !== null, 'php artisan mabigo:publish-apk driver <file> <version>', true],

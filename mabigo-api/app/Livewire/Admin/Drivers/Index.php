@@ -38,6 +38,12 @@ class Index extends Component
         $this->resetPage();
     }
 
+    public function clearFilters(): void
+    {
+        $this->reset('search', 'status', 'online', 'barangay', 'expiring');
+        $this->resetPage();
+    }
+
     public function render()
     {
         $q = Driver::query()->with(['barangay', 'user'])
@@ -61,6 +67,7 @@ class Index extends Component
         return view('livewire.admin.drivers.index', [
             'drivers' => $q->paginate(25),
             'statuses' => DriverStatus::cases(),
+            'counts' => Driver::query()->toBase()->selectRaw('status, COUNT(*) as c')->groupBy('status')->pluck('c', 'status'),
             'barangays' => Barangay::query()->orderBy('name')->get(['id', 'name']),
         ]);
     }

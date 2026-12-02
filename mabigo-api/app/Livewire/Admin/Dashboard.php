@@ -8,6 +8,7 @@ use App\Enums\SosStatus;
 use App\Models\Driver;
 use App\Models\Ride;
 use App\Models\SosAlert;
+use App\Support\LguSetup;
 use Illuminate\Support\Carbon;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -33,6 +34,7 @@ class Dashboard extends Component
             'recentRides' => Ride::query()->with(['guest', 'driver'])->latest('id')->limit(7)->get(),
             'queue' => Driver::query()->where('status', DriverStatus::Pending->value)->orderBy('submitted_at')->limit(6)->get(),
             'days' => $this->ridesPerDay(),
+            'setup' => LguSetup::items(),
         ]);
     }
 

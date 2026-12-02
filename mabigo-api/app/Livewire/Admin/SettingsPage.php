@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\Barangay;
 use App\Models\Place;
 use App\Support\Geo\Point;
+use App\Support\LguSetup;
 use App\Support\Settings;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
@@ -54,10 +55,41 @@ class SettingsPage extends Component
         'require_lgu_permit' => ['Require LGU permit / franchise for drivers', 'bool'],
     ];
 
+    /**
+     * How the settings page groups the fields: key => [plain-language hint, unit shown in the field].
+     * Every EDITABLE key appears exactly once.
+     */
+    public const GROUPS = [
+        'Contacts and privacy' => [
+            'lgu_hotline' => ['Shown on the SOS screen and texted when a passenger or driver presses SOS.', null],
+            'dpo_contact' => ['Shown on the public privacy page (Data Privacy Act, RA 10173).', null],
+            'legal_approved' => ['Turn on after the DPO approves the privacy policy and terms. Removes the "Draft" notice.', null],
+        ],
+        'Booking' => [
+            'max_passengers_habal_habal' => [null, 'people'],
+            'max_passengers_pedicab' => [null, 'people'],
+            'search_radius_km' => ['How far from the pickup to look for drivers.', 'km'],
+            'max_drivers_offered' => ['How many nearby drivers see the booking at once.', 'drivers'],
+            'offer_timeout_seconds' => ['Time each driver has to accept.', 'sec'],
+            'escalate_after_seconds' => ['If nobody accepts, look farther after this.', 'sec'],
+            'ride_expire_minutes' => ['Then the booking ends as "No driver found".', 'min'],
+        ],
+        'Location history' => [
+            'driver_locations_retention_days' => ['Idle driver positions are deleted after this.', 'days'],
+            'ride_locations_retention_days' => ['Trip routes are deleted after this.', 'days'],
+        ],
+        'Verification' => [
+            'require_passenger_otp' => ['Passengers confirm their number by SMS before booking. Uses SMS credits.', null],
+            'require_lgu_permit' => ['Drivers must upload an LGU permit or franchise before approval.', null],
+        ],
+    ];
+
     public function mount(): void
     {
-        foreach (array_keys(self::EDITABLE) as $key) {
-            $this->values[$key] = Settings::get($key);
+        foreach (self::EDITABLE as $key => [, $type]) {
+            $value = Settings::get($key);
+            // The seeded "TODO" placeholder shows as an empty field marked "Not set yet".
+            $this->values[$key] = $type === 'text' && ! LguSetup::isReal($value) ? '' : $value;
         }
     }
 
@@ -68,7 +100,7 @@ class SettingsPage extends Component
             $rules["values.{$key}"] = match ($type) {
                 'number' => ['required', 'numeric', 'min:1', 'max:100000'],
                 'bool' => ['boolean'],
-                default => ['required', 'string', 'max:60'],
+                default => ['nullable', 'string', 'max:60'],
             };
         }
         $this->validate($rules);
@@ -79,7 +111,8 @@ class SettingsPage extends Component
             $new = match ($type) {
                 'bool' => (bool) $this->values[$key],
                 'number' => is_int($old) ? (int) $this->values[$key] : (float) $this->values[$key],
-                default => trim((string) $this->values[$key]),
+                // Empty keeps the "not set" placeholder that the apps and preflight understand.
+                default => trim((string) $this->values[$key]) ?: 'TODO',
             };
 
             if ($old !== $new) {

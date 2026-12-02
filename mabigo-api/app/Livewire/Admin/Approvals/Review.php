@@ -36,6 +36,20 @@ class Review extends Component
 
     public const QUICK_REASONS = ['Blurry', 'Expired', 'Name does not match', 'Plate not visible', 'Face not visible', 'Wrong document'];
 
+    /** Only the reasons that make sense for this photo, so staff are not choosing from noise. */
+    public static function reasonsFor(DocumentType $type): array
+    {
+        return match ($type) {
+            DocumentType::LicenseFront => ['Blurry', 'Expired', 'Name does not match', 'Cut off', 'Wrong document'],
+            DocumentType::LicenseBack => ['Blurry', 'Cut off', 'Wrong document'],
+            DocumentType::SelfieWithLicense => ['Face not visible', 'License not readable', 'Not the same person', 'Blurry'],
+            DocumentType::ProfilePhoto => ['Face not visible', 'Not the same person', 'Blurry'],
+            DocumentType::VehiclePhoto => ['Plate not visible', 'Plate does not match', 'Blurry', 'Wrong vehicle'],
+            DocumentType::OrCr => ['Blurry', 'Expired', 'Plate does not match', 'Wrong document'],
+            DocumentType::LguPermit => ['Blurry', 'Expired', 'Number does not match', 'Wrong document'],
+        };
+    }
+
     public function mount(Driver $driver): void
     {
         $this->driver = $driver->load(['user', 'barangay', 'statusLogs.changer']);
