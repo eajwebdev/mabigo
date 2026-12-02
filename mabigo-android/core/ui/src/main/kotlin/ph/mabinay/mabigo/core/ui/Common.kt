@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ph.mabinay.mabigo.core.designsystem.R as DsR
+import ph.mabinay.mabigo.core.designsystem.component.LightStatusBarIcons
 import ph.mabinay.mabigo.core.designsystem.component.MabiButton
 import ph.mabinay.mabigo.core.designsystem.component.MabiButtonStyle
 import ph.mabinay.mabigo.core.designsystem.component.NoInternetBanner
@@ -44,6 +45,7 @@ import ph.mabinay.mabigo.core.network.ConnectivityNetworkMonitor
 /** Navy title bar with a back arrow, used by the secondary screens. */
 @Composable
 fun ScreenHeader(title: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    LightStatusBarIcons()
     Row(
         modifier = modifier
             .fillMaxWidth()

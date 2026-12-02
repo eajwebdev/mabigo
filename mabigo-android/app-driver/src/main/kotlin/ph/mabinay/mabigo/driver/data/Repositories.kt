@@ -54,7 +54,9 @@ interface DriverAccount {
     val self: StateFlow<DriverSelfDto?>
     suspend fun isLoggedIn(): Boolean
     suspend fun requestOtp(phone: String): ApiResult<OtpRequestResponse>
-    suspend fun verifyOtp(phone: String, code: String): ApiResult<DriverSelfDto>
+    suspend fun verifyOtp(phone: String, code: String, googleIdToken: String? = null): ApiResult<DriverSelfDto>
+    /** Logs in when this Google account is linked to a driver; otherwise the phone must be verified first. */
+    suspend fun google(idToken: String): ApiResult<DriverGoogleResponse>
     suspend fun refresh(): ApiResult<DriverSelfDto>
     suspend fun updateProfile(fields: Map<String, JsonPrimitive>): ApiResult<DriverSelfDto>
     suspend fun uploadDocument(type: String, jpeg: File, onProgress: (Float) -> Unit): ApiResult<UploadResponse>
@@ -78,9 +80,19 @@ class DefaultDriverAccount @Inject constructor(
     override suspend fun requestOtp(phone: String) =
         safeApiCall { api.requestOtp(PhoneRequest(PhPhone.normalize(phone) ?: phone)) }
 
-    override suspend fun verifyOtp(phone: String, code: String): ApiResult<DriverSelfDto> = safeApiCall {
-        val device = "${Build.MANUFACTURER} ${Build.MODEL}".take(100)
-        val r = api.verifyOtp(OtpVerifyRequest(PhPhone.normalize(phone) ?: phone, code, device))
+    private val device get() = "${Build.MANUFACTURER} ${Build.MODEL}".take(100)
+
+    override suspend fun google(idToken: String): ApiResult<DriverGoogleResponse> = safeApiCall {
+        api.google(DriverGoogleRequest(idToken, device)).also { r ->
+            if (r.linked && r.token != null && r.driver != null) {
+                tokens.save(r.token)
+                _self.value = r.driver
+            }
+        }
+    }.also { if (it is ApiResult.Success && it.data.linked) registerPushToken() }
+
+    override suspend fun verifyOtp(phone: String, code: String, googleIdToken: String?): ApiResult<DriverSelfDto> = safeApiCall {
+        val r = api.verifyOtp(OtpVerifyRequest(PhPhone.normalize(phone) ?: phone, code, device, googleIdToken))
         tokens.save(r.token)
         _self.value = r.driver
         r.driver

@@ -12,7 +12,7 @@ import java.util.Properties
  * local.defaults.properties) becomes a BuildConfig String field and a manifest placeholder.
  *
  * The plugin writes an empty value as `String KEY = ;` (invalid Java), so keys whose value is
- * blank are re-declared as `""` here. That keeps the build green while MAPS_API_KEY etc. are unset.
+ * blank are re-declared as `""` here. That keeps the build green while REVERB_APP_KEY etc. are unset.
  */
 class AndroidSecretsConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
@@ -33,7 +33,7 @@ class AndroidSecretsConventionPlugin : Plugin<Project> {
         val blankKeys = merged.stringPropertyNames()
             .filter { !it.startsWith("sdk.") && merged.getProperty(it).isNullOrBlank() }
 
-        // Also as defaultConfig placeholders, so unit-test (Robolectric) manifests also resolve the MAPS_API_KEY placeholder.
+        // Also as defaultConfig placeholders, so unit-test (Robolectric) manifests can use them too.
         extensions.configure<ApplicationExtension> {
             merged.stringPropertyNames().filterNot { it.startsWith("sdk.") }.forEach { key ->
                 defaultConfig.manifestPlaceholders[key] = merged.getProperty(key).orEmpty()

@@ -41,6 +41,7 @@ import ph.mabinay.mabigo.driver.data.Availability
 import ph.mabinay.mabigo.driver.data.AvailabilityResponse
 import ph.mabinay.mabigo.driver.data.DeviceAccess
 import ph.mabinay.mabigo.driver.data.DriverAccount
+import ph.mabinay.mabigo.driver.data.DriverGoogleResponse
 import ph.mabinay.mabigo.driver.data.DriverRides
 import ph.mabinay.mabigo.driver.data.DriverSelfDto
 import ph.mabinay.mabigo.driver.data.LicenseDto
@@ -92,7 +93,13 @@ class FakeAccount(var me: DriverSelfDto = driver()) : DriverAccount {
     var profileResult: ApiResult<DriverSelfDto>? = null
     override suspend fun isLoggedIn() = true
     override suspend fun requestOtp(phone: String) = ApiResult.Success(OtpRequestResponse(debugCode = "123456"))
-    override suspend fun verifyOtp(phone: String, code: String) = ApiResult.Success(me)
+    var googleResult: ApiResult<DriverGoogleResponse> = ApiResult.Success(DriverGoogleResponse(linked = false, name = "Pedro Reyes", email = "pedro@gmail.com"))
+    var verifiedWithGoogle: String? = null
+    override suspend fun verifyOtp(phone: String, code: String, googleIdToken: String?): ApiResult<DriverSelfDto> {
+        verifiedWithGoogle = googleIdToken
+        return ApiResult.Success(me)
+    }
+    override suspend fun google(idToken: String) = googleResult
     override suspend fun refresh(): ApiResult<DriverSelfDto> = (refreshResult ?: ApiResult.Success(me)).also { if (it is ApiResult.Success) self.value = it.data }
     override suspend fun updateProfile(fields: Map<String, JsonPrimitive>): ApiResult<DriverSelfDto> { profileUpdates += fields; return profileResult ?: ApiResult.Success(me) }
     override suspend fun uploadDocument(type: String, jpeg: File, onProgress: (Float) -> Unit): ApiResult<UploadResponse> = error("unused")

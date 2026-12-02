@@ -136,6 +136,7 @@ object ApiErrorCode {
     const val ALREADY_RATED = "ALREADY_RATED"
 
     // Guest OTP (only when require_passenger_otp is on)
+    const val GOOGLE_TOKEN_INVALID = "GOOGLE_TOKEN_INVALID"
     const val OTP_NOT_REQUIRED = "OTP_NOT_REQUIRED"
     const val OTP_RATE_LIMITED = "OTP_RATE_LIMITED"
     const val OTP_INVALID = "OTP_INVALID"

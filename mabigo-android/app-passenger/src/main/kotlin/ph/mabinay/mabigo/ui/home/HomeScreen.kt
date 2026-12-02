@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -65,16 +66,13 @@ import ph.mabinay.mabigo.core.location.LocationPermissions
 import ph.mabinay.mabigo.core.location.rememberGpsResolutionLauncher
 import ph.mabinay.mabigo.core.location.rememberLocationPermissionRequester
 import ph.mabinay.mabigo.core.map.MabiGoMap
-import ph.mabinay.mabigo.core.map.MabiGoMapDefaults
-import ph.mabinay.mabigo.core.map.rememberMabiGoCameraState
-import ph.mabinay.mabigo.core.map.toLatLng
+import ph.mabinay.mabigo.core.map.rememberMabiGoCamera
 import ph.mabinay.mabigo.core.model.DropOff
 import ph.mabinay.mabigo.core.model.GeoPoint
 import ph.mabinay.mabigo.core.model.VehicleType
 import ph.mabinay.mabigo.data.BookingDraft
 import ph.mabinay.mabigo.core.ui.BlockedNotice
 import ph.mabinay.mabigo.core.ui.OfflineBanner
-import com.google.android.gms.maps.CameraUpdateFactory
 
 @Composable
 fun HomeRoute(
@@ -90,7 +88,7 @@ fun HomeRoute(
     val permission = rememberLocationPermissionRequester(viewModel::onPermissionResult)
     val launchGps = rememberGpsResolutionLauncher { viewModel.onResume() }
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
-    val camera = rememberMabiGoCameraState()
+    val camera = rememberMabiGoCamera()
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onResume() }
     LaunchedEffect(Unit) {
@@ -109,8 +107,10 @@ fun HomeRoute(
         }
     }
     // Follow the pickup pin (GPS fix or search) unless the user is dragging it.
-    LaunchedEffect(state.draft.pickup) {
-        state.draft.pickup?.let { camera.animate(CameraUpdateFactory.newLatLngZoom(it.toLatLng(), MabiGoMapDefaults.STREET_ZOOM - 1), 600) }
+    val dropOffPoint = state.draft.dropOff?.point
+    LaunchedEffect(state.draft.pickup, dropOffPoint) {
+        val pickup = state.draft.pickup ?: return@LaunchedEffect
+        if (dropOffPoint == null) camera.animateTo(pickup) else camera.fit(listOf(pickup, dropOffPoint))
     }
 
     HomeScreen(
@@ -133,7 +133,7 @@ fun HomeRoute(
         map = { modifier ->
             MabiGoMap(
                 modifier = modifier,
-                cameraPositionState = camera,
+                camera = camera,
                 userLocation = state.user?.point,
                 userAccuracyMeters = state.user?.accuracyMeters,
                 pickup = state.draft.pickup,
@@ -141,6 +141,8 @@ fun HomeRoute(
                 dropOff = state.draft.dropOff?.point,
                 route = listOfNotNull(state.draft.pickup, state.draft.dropOff?.point).takeIf { it.size == 2 }.orEmpty(),
                 onMapClick = viewModel::onMapClick,
+                // Below the floating top bar.
+                contentPadding = PaddingValues(top = 92.dp, bottom = 14.dp),
             )
         },
     )
@@ -234,22 +236,6 @@ fun HomeScreen(
                 placeholder = stringResource(R.string.home_note_hint),
                 singleLine = false,
             )
-            EstimateRow(state)
-            state.message?.let {
-                Text(
-                    it.asString(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MabiColors.Navy,
-                    modifier = Modifier.fillMaxWidth().background(MabiColors.AmberTint, RoundedCornerShape(12.dp)).padding(12.dp),
-                )
-            }
-            MabiButton(
-                text = stringResource(R.string.home_book),
-                onClick = onBook,
-                enabled = state.canBook || state.booking,
-                loading = state.booking,
-                modifier = Modifier.fillMaxWidth(),
-            )
             if (state.guestName != null) {
                 Text(
                     stringResource(R.string.home_booking_as, state.guestName, state.guestPhone.orEmpty()),
@@ -258,6 +244,33 @@ fun HomeScreen(
                 )
             }
             Text(stringResource(R.string.home_fare_note), style = MaterialTheme.typography.bodySmall, color = MabiColors.Slate)
+        }
+        // ---------------- Fare + Book: always in view ----------------
+        if (state.blockedMessage == null) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(MabiColors.White)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                EstimateRow(state)
+                state.message?.let {
+                    Text(
+                        it.asString(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MabiColors.Navy,
+                        modifier = Modifier.fillMaxWidth().background(MabiColors.AmberTint, RoundedCornerShape(12.dp)).padding(12.dp),
+                    )
+                }
+                MabiButton(
+                    text = stringResource(R.string.home_book),
+                    onClick = onBook,
+                    enabled = state.canBook || state.booking,
+                    loading = state.booking,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
         Box(Modifier.navigationBarsPadding()) { PoweredByEAJ() }
     }

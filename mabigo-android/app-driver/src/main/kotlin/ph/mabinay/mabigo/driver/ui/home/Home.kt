@@ -49,6 +49,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import ph.mabinay.mabigo.core.designsystem.R as DsR
 import ph.mabinay.mabigo.core.designsystem.brand.MabiGoLogoHorizontal
 import ph.mabinay.mabigo.core.designsystem.component.GpsOffBanner
+import ph.mabinay.mabigo.core.designsystem.component.LightStatusBarIcons
 import ph.mabinay.mabigo.core.designsystem.component.StatusChip
 import ph.mabinay.mabigo.core.designsystem.component.StatusTone
 import ph.mabinay.mabigo.core.designsystem.eaj.PoweredByEAJ
@@ -91,7 +92,7 @@ fun HomeRoute(
                 HomeEvent.RequestLocationPermission -> permission.request()
                 HomeEvent.RequestNotificationPermission -> LocationPermissions.notificationPermissionOrNull()?.let { notifications.launch(it) } ?: viewModel.onNotificationsAnswered()
                 is HomeEvent.ResolveGps -> gps(e.request)
-                // Started only here: the driver just tapped "Go Online" on a visible screen.
+                // Started only here, on a visible screen: "Go Online" was tapped, or a ride is still running.
                 HomeEvent.StartService -> DriverLocationService.start(context)
                 HomeEvent.StopService -> DriverLocationService.goOffline(context)
                 HomeEvent.ShowBatteryGuide -> onBatteryGuide()
@@ -129,6 +130,7 @@ fun HomeScreen(
 ) {
     val self = state.self
     Column(Modifier.fillMaxSize().background(MabiColors.Background)) {
+        LightStatusBarIcons()
         Row(Modifier.fillMaxWidth().background(MabiColors.Navy).statusBarsPadding().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             MabiGoLogoHorizontal(onDark = true, modifier = Modifier.width(120.dp))
             Spacer(Modifier.width(6.dp))

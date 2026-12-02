@@ -29,11 +29,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -50,6 +52,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import ph.mabinay.mabigo.core.database.repository.LookupRepository
 import ph.mabinay.mabigo.core.designsystem.R as DsR
 import ph.mabinay.mabigo.core.designsystem.brand.MabiGoLogoStacked
 import ph.mabinay.mabigo.core.designsystem.component.MabiButton
@@ -60,8 +63,14 @@ import ph.mabinay.mabigo.core.designsystem.theme.MabiGoTheme
 import ph.mabinay.mabigo.core.model.format.PhPhone
 import ph.mabinay.mabigo.core.network.ApiResult
 import ph.mabinay.mabigo.core.network.NetworkMonitor
+import ph.mabinay.mabigo.core.network.error.ApiErrorCode
+import ph.mabinay.mabigo.core.ui.ContinueWithGoogleButton
+import ph.mabinay.mabigo.core.ui.GoogleSignInResult
 import ph.mabinay.mabigo.core.ui.OfflineBanner
+import ph.mabinay.mabigo.core.ui.OrDivider
+import ph.mabinay.mabigo.core.ui.R as UiR
 import ph.mabinay.mabigo.core.ui.UiText
+import ph.mabinay.mabigo.core.ui.requestGoogleIdToken
 import ph.mabinay.mabigo.core.ui.toUiText
 import ph.mabinay.mabigo.driver.BuildConfig
 import ph.mabinay.mabigo.driver.R
@@ -81,12 +90,18 @@ data class LoginUiState(
     val debugCode: String? = null,
     val isOnline: Boolean = true,
     val destination: GateDestination? = null,
+    /** Null = Google sign-in is not set up by the LGU. */
+    val googleClientId: String? = null,
+    val googleBusy: Boolean = false,
+    /** Google account waiting for the SMS check that links it to this driver. */
+    val googleIdToken: String? = null,
 )
 
-/** Mobile number -> 6-digit SMS code (prompt 08 screen 1). */
+/** Mobile number -> 6-digit SMS code (prompt 08 screen 1), or Google once the number was verified. */
 @HiltViewModel
 class LoginViewModel @Inject constructor(
     private val account: DriverAccount,
+    lookups: LookupRepository,
     networkMonitor: NetworkMonitor,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(LoginUiState())
@@ -94,6 +109,30 @@ class LoginViewModel @Inject constructor(
 
     init {
         viewModelScope.launch { networkMonitor.isOnline.collect { on -> _uiState.update { it.copy(isOnline = on) } } }
+        viewModelScope.launch { lookups.config.collect { cfg -> _uiState.update { it.copy(googleClientId = cfg.googleClientId) } } }
+        viewModelScope.launch { lookups.refreshConfig() }
+    }
+
+    fun onGoogleStarted() = _uiState.update { it.copy(googleBusy = true, message = null) }
+
+    fun onGoogleResult(result: GoogleSignInResult) {
+        val token = (result as? GoogleSignInResult.Token)?.idToken
+        if (token == null) {
+            _uiState.update { it.copy(googleBusy = false, message = if (result == GoogleSignInResult.Failed) UiText.Res(UiR.string.google_failed) else null) }
+            return
+        }
+        viewModelScope.launch {
+            when (val r = account.google(token)) {
+                is ApiResult.Success -> {
+                    val driver = r.data.driver
+                    _uiState.update {
+                        if (r.data.linked && driver != null) it.copy(googleBusy = false, destination = ApprovalGate.destination(true, driver))
+                        else it.copy(googleBusy = false, googleIdToken = token, message = UiText.Res(UiR.string.google_verify_phone, listOf(r.data.email.orEmpty())))
+                    }
+                }
+                is ApiResult.Failure -> _uiState.update { it.copy(googleBusy = false, message = r.error.toUiText()) }
+            }
+        }
     }
 
     fun onPhoneChange(v: String) = _uiState.update { it.copy(phone = PhPhone.formatAsTyped(v), phoneError = null) }
@@ -125,9 +164,13 @@ class LoginViewModel @Inject constructor(
         if (s.code.length != 6 || s.busy) return
         _uiState.update { it.copy(busy = true, message = null) }
         viewModelScope.launch {
-            when (val r = account.verifyOtp(s.phone, s.code)) {
+            when (val r = account.verifyOtp(s.phone, s.code, s.googleIdToken)) {
                 is ApiResult.Success -> _uiState.update { it.copy(busy = false, destination = ApprovalGate.destination(true, r.data)) }
-                is ApiResult.Failure -> _uiState.update { it.copy(busy = false, code = "", message = r.error.toUiText()) }
+                is ApiResult.Failure -> _uiState.update {
+                    // Google tokens last one hour: the driver can tap Google again, or continue without it.
+                    val token = it.googleIdToken.takeIf { r.error.code != ApiErrorCode.GOOGLE_TOKEN_INVALID && r.error.code != "GOOGLE_IN_USE" }
+                    it.copy(busy = false, code = "", googleIdToken = token, message = r.error.toUiText())
+                }
             }
         }
     }
@@ -140,7 +183,17 @@ fun LoginRoute(onDone: (GateDestination) -> Unit, viewModel: LoginViewModel = hi
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(state.destination) { state.destination?.let(onDone) }
     if (state.codeSent) SmsUserConsent(onCode = viewModel::onCodeChange)
-    LoginScreen(state, viewModel::onPhoneChange, viewModel::onCodeChange, viewModel::requestCode, viewModel::verify, viewModel::changeNumber)
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    LoginScreen(
+        state, viewModel::onPhoneChange, viewModel::onCodeChange, viewModel::requestCode, viewModel::verify, viewModel::changeNumber,
+        onGoogle = {
+            state.googleClientId?.let { id ->
+                viewModel.onGoogleStarted()
+                scope.launch { viewModel.onGoogleResult(requestGoogleIdToken(context, id)) }
+            }
+        },
+    )
 }
 
 /**
@@ -184,6 +237,7 @@ fun LoginScreen(
     onRequestCode: () -> Unit,
     onVerify: () -> Unit,
     onChangeNumber: () -> Unit,
+    onGoogle: () -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize().background(MabiColors.Background)) {
         Column(
@@ -194,13 +248,13 @@ fun LoginScreen(
             OfflineBanner(state.isOnline, onRequestCode)
             MabiGoLogoStacked(Modifier.width(170.dp))
             Text(stringResource(R.string.login_title), style = MaterialTheme.typography.headlineSmall, color = MabiColors.Navy)
-            Text(stringResource(R.string.login_subtitle), style = MaterialTheme.typography.bodyMedium, color = MabiColors.Slate)
+            Text(stringResource(R.string.login_subtitle), style = MaterialTheme.typography.bodyMedium, color = MabiColors.Slate, textAlign = TextAlign.Center)
             Column(
                 Modifier.fillMaxWidth().background(MabiColors.White, RoundedCornerShape(18.dp)).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 MabiTextField(
-                    value = state.phone, onValueChange = onPhoneChange, label = stringResource(R.string.login_phone),
+                    value = state.phone, onValueChange = onPhoneChange, format = PhPhone::formatAsTyped, label = stringResource(R.string.login_phone),
                     placeholder = "09XX XXX XXXX", error = state.phoneError?.asString(), enabled = !state.codeSent,
                     leadingIcon = DsR.drawable.ic_mabi_call, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 )
@@ -215,6 +269,10 @@ fun LoginScreen(
                     TextButton(onClick = onRequestCode) { Text(stringResource(R.string.login_resend)) }
                 } else {
                     MabiButton(stringResource(R.string.login_send_code), onClick = onRequestCode, loading = state.busy, modifier = Modifier.fillMaxWidth())
+                    if (state.googleClientId != null && state.googleIdToken == null) {
+                        OrDivider(Modifier.padding(vertical = 4.dp))
+                        ContinueWithGoogleButton(onGoogle, loading = state.googleBusy)
+                    }
                 }
             }
             state.message?.let {

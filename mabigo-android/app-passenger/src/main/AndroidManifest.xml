@@ -34,11 +34,6 @@
         android:enableOnBackInvokedCallback="true"
         tools:targetApi="tiramisu">
 
-        <!-- Google Maps key from local.properties (MAPS_API_KEY) via the Secrets Gradle Plugin. -->
-        <meta-data
-            android:name="com.google.android.geo.API_KEY"
-            android:value="${MAPS_API_KEY}" />
-
         <!-- Ride updates in the background (only active once google-services.json is added). -->
         <service
             android:name=".push.PassengerMessagingService"

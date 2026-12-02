@@ -171,7 +171,7 @@ fun ProfileScreen(
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
             )
             MabiTextField(
-                value = state.phone, onValueChange = onPhoneChange, label = stringResource(R.string.welcome_phone),
+                value = state.phone, onValueChange = onPhoneChange, format = PhPhone::formatAsTyped, label = stringResource(R.string.welcome_phone),
                 placeholder = stringResource(R.string.welcome_phone_hint), error = state.phoneError?.asString(),
                 leadingIcon = DsR.drawable.ic_mabi_call, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
             )

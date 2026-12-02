@@ -23,8 +23,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.google.android.gms.maps.CameraUpdateFactory
-import com.google.maps.android.compose.CameraPositionState
 import ph.mabinay.mabigo.core.designsystem.component.GpsOffBanner
 import ph.mabinay.mabigo.core.designsystem.component.MabiButton
 import ph.mabinay.mabigo.core.designsystem.theme.MabiColors
@@ -33,11 +31,10 @@ import ph.mabinay.mabigo.core.location.LocationPermissionStatus
 import ph.mabinay.mabigo.core.location.rememberGpsResolutionLauncher
 import ph.mabinay.mabigo.core.location.rememberLocationPermissionRequester
 import ph.mabinay.mabigo.core.map.DriverMarker
+import ph.mabinay.mabigo.core.map.MabiGoCamera
 import ph.mabinay.mabigo.core.map.MabiGoMap
-import ph.mabinay.mabigo.core.map.MabiGoMapDefaults
 import ph.mabinay.mabigo.core.map.R
-import ph.mabinay.mabigo.core.map.rememberMabiGoCameraState
-import ph.mabinay.mabigo.core.map.toLatLng
+import ph.mabinay.mabigo.core.map.rememberMabiGoCamera
 
 @Composable
 fun MapPreviewRoute(
@@ -48,13 +45,13 @@ fun MapPreviewRoute(
     val permission = rememberLocationPermissionRequester(viewModel::onPermissionResult)
     val launchGps = rememberGpsResolutionLauncher(viewModel::onGpsResolutionResult)
     LaunchedEffect(Unit) { viewModel.gpsResolution.collect { launchGps(it) } }
-    val camera = rememberMabiGoCameraState()
+    val camera = rememberMabiGoCamera()
 
     // Centre on the first GPS fix.
     LaunchedEffect(state.user != null && state.followUserOnce) {
         val user = state.user
         if (user != null && state.followUserOnce) {
-            camera.animate(CameraUpdateFactory.newLatLngZoom(user.point.toLatLng(), MabiGoMapDefaults.STREET_ZOOM - 1))
+            camera.animateTo(user.point)
             viewModel.onCameraCentered()
         }
     }
@@ -79,7 +76,7 @@ fun MapPreviewScreen(
     onPickupMoved: (ph.mabinay.mabigo.core.model.GeoPoint) -> Unit,
     onMapClick: (ph.mabinay.mabigo.core.model.GeoPoint) -> Unit,
     modifier: Modifier = Modifier,
-    camera: CameraPositionState = rememberMabiGoCameraState(),
+    camera: MabiGoCamera = rememberMabiGoCamera(),
 ) {
     val driver = state.testDriver?.let {
         DriverMarker(id = "test", position = it, bearing = state.testDriverBearing, title = stringResource(R.string.map_test_driver))
@@ -87,7 +84,7 @@ fun MapPreviewScreen(
     Box(modifier.fillMaxSize()) {
         MabiGoMap(
             modifier = Modifier.fillMaxSize(),
-            cameraPositionState = camera,
+            camera = camera,
             userLocation = state.user?.point,
             userAccuracyMeters = state.user?.accuracyMeters,
             pickup = state.pickup,
@@ -122,17 +119,6 @@ fun MapPreviewScreen(
                     )
                 }
                 TextButton(onClick = onBack) { Text(stringResource(R.string.map_back)) }
-            }
-            if (!state.mapsKeyConfigured) {
-                Text(
-                    stringResource(R.string.map_key_missing),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MabiColors.White,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MabiColors.Danger, RoundedCornerShape(12.dp))
-                        .padding(10.dp),
-                )
             }
             if (!state.gpsEnabled) GpsOffBanner(onTurnOn = onTurnOnGps)
         }
@@ -174,7 +160,7 @@ fun MapPreviewScreen(
 private fun MapPreviewScreenPreview() {
     MabiGoTheme {
         MapPreviewScreen(
-            state = MapPreviewUiState(permission = LocationPermissionStatus.Denied, gpsEnabled = false, mapsKeyConfigured = false),
+            state = MapPreviewUiState(permission = LocationPermissionStatus.Denied, gpsEnabled = false),
             onBack = {}, onRequestPermission = {}, onTurnOnGps = {}, onPickupMoved = {}, onMapClick = {},
         )
     }

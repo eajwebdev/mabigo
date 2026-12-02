@@ -22,8 +22,10 @@ import ph.mabinay.mabigo.core.model.RideStatus
 import ph.mabinay.mabigo.core.model.VehicleType
 import ph.mabinay.mabigo.core.network.ApiResult
 import ph.mabinay.mabigo.core.network.model.DriverLocationPayload
+import ph.mabinay.mabigo.core.network.model.GoogleProfileDto
 import ph.mabinay.mabigo.core.network.model.RideStatusChangedPayload
 import ph.mabinay.mabigo.core.realtime.ride.RideUpdate
+import ph.mabinay.mabigo.core.ui.GoogleSignInResult
 import ph.mabinay.mabigo.data.BookingDraftStore
 import ph.mabinay.mabigo.ui.home.HomeEvent
 import ph.mabinay.mabigo.ui.home.HomeViewModel
@@ -241,6 +243,43 @@ class WelcomeViewModelTest {
         vm.submit()
         assertTrue(vm.uiState.value.done)
         assertEquals(Triple("Juan Dela Cruz", "0917 123 4567", null), guests.sessionCalls.single())
+    }
+
+    @Test
+    fun `Google fills in the name and still asks for the mobile number`() = runTest {
+        val guests = FakeGuests()
+        val vm = WelcomeViewModel(guests, FakeNetworkMonitor())
+        vm.onGoogleStarted()
+        vm.onGoogleResult(GoogleSignInResult.Token("id-token"))
+        assertEquals("Juan Dela Cruz", vm.uiState.value.name)
+        assertEquals("juan@gmail.com", vm.uiState.value.googleEmail)
+        assertTrue(guests.sessionCalls.isEmpty())
+
+        vm.onPhoneChange("09171234567")
+        vm.onPrivacyChange(true)
+        vm.submit()
+        assertTrue(vm.uiState.value.done)
+        assertEquals("id-token", guests.lastGoogleToken)
+    }
+
+    @Test
+    fun `Google restores the number of a returning passenger`() = runTest {
+        val guests = FakeGuests()
+        guests.googleResult = ApiResult.Success(GoogleProfileDto("Juan D.", "juan@gmail.com", "+639171234567"))
+        val vm = WelcomeViewModel(guests, FakeNetworkMonitor())
+        vm.onGoogleResult(GoogleSignInResult.Token("id-token"))
+        assertEquals("0917 123 4567", vm.uiState.value.phone)
+    }
+
+    @Test
+    fun `cancelling Google changes nothing, a failure shows a message`() = runTest {
+        val vm = WelcomeViewModel(FakeGuests(), FakeNetworkMonitor())
+        vm.onGoogleStarted()
+        vm.onGoogleResult(GoogleSignInResult.Cancelled)
+        assertEquals(null, vm.uiState.value.message)
+        assertEquals(false, vm.uiState.value.googleBusy)
+        vm.onGoogleResult(GoogleSignInResult.Failed)
+        assertNotNull(vm.uiState.value.message)
     }
 
     @Test

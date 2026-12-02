@@ -27,7 +27,15 @@ data class GuestSessionRequest(
     val name: String,
     val phone: String,
     @SerialName("otp_code") val otpCode: String? = null,
+    @SerialName("google_id_token") val googleIdToken: String? = null,
 )
+
+@Serializable
+data class GoogleTokenRequest(@SerialName("google_id_token") val googleIdToken: String)
+
+/** What the welcome form can be filled with: this Google account's name and last used number. */
+@Serializable
+data class GoogleProfileDto(val name: String? = null, val email: String, val phone: String? = null)
 
 @Serializable
 data class GuestSessionResponse(val token: String, val guest: GuestDto)
@@ -75,6 +83,7 @@ data class ConfigDto(
     @SerialName("privacy_url") val privacyUrl: String? = null,
     @SerialName("terms_url") val termsUrl: String? = null,
     @SerialName("eaj_facebook_url") val eajFacebookUrl: String? = null,
+    @SerialName("google_client_id") val googleClientId: String? = null,
 ) {
     fun toModel(): AppConfig {
         val defaults = AppConfig()
@@ -88,6 +97,7 @@ data class ConfigDto(
             lguHotline = lguHotline?.takeIf { it.isNotBlank() },
             emergencyNumber = emergencyNumber ?: defaults.emergencyNumber,
             privacyUrl = privacyUrl,
+            googleClientId = googleClientId?.takeIf { it.isNotBlank() },
             termsUrl = termsUrl,
             serviceArea = serviceArea?.let { ServiceArea(it.south, it.west, it.north, it.east) },
         )

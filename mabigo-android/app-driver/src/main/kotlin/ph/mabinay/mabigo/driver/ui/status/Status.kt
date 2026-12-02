@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ph.mabinay.mabigo.core.designsystem.brand.MabiGoLogoHorizontal
+import ph.mabinay.mabigo.core.designsystem.component.LightStatusBarIcons
 import ph.mabinay.mabigo.core.designsystem.component.MabiButton
 import ph.mabinay.mabigo.core.designsystem.component.MabiButtonStyle
 import ph.mabinay.mabigo.core.designsystem.component.StatusChip
@@ -158,6 +159,7 @@ fun StatusScreen(
 ) {
     val self = state.self
     Column(Modifier.fillMaxSize().background(MabiColors.Background)) {
+        LightStatusBarIcons()
         Row(Modifier.fillMaxWidth().background(MabiColors.Navy).statusBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             MabiGoLogoHorizontal(onDark = true, modifier = Modifier.width(140.dp))
             Spacer(Modifier.weight(1f))

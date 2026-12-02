@@ -14,6 +14,8 @@ import ph.mabinay.mabigo.core.network.ApiResult
 import ph.mabinay.mabigo.core.network.NetworkMonitor
 import ph.mabinay.mabigo.core.network.error.ApiError
 import ph.mabinay.mabigo.core.network.error.ApiErrorCode
+import ph.mabinay.mabigo.core.ui.GoogleSignInResult
+import ph.mabinay.mabigo.core.ui.R as UiR
 import ph.mabinay.mabigo.data.GuestRepository
 import ph.mabinay.mabigo.core.model.format.PhPhone
 import ph.mabinay.mabigo.core.ui.UiText
@@ -36,6 +38,10 @@ data class WelcomeUiState(
     val blockedMessage: UiText? = null,
     val isOnline: Boolean = true,
     val done: Boolean = false,
+    val googleBusy: Boolean = false,
+    /** Set after "Continue with Google"; sent with the session so the account is linked. */
+    val googleIdToken: String? = null,
+    val googleEmail: String? = null,
 )
 
 /** First launch: name + mobile once, then a guest session. No OTP unless the API asks for it. */
@@ -65,6 +71,29 @@ class WelcomeViewModel @Inject constructor(
 
     fun onOtpChange(value: String) = _uiState.update { it.copy(otpCode = value.filter(Char::isDigit).take(6), message = null) }
 
+    fun onGoogleStarted() = _uiState.update { it.copy(googleBusy = true, message = null) }
+
+    fun onGoogleResult(result: GoogleSignInResult) {
+        val token = (result as? GoogleSignInResult.Token)?.idToken
+        if (token == null) {
+            _uiState.update { it.copy(googleBusy = false, message = if (result == GoogleSignInResult.Failed) UiText.Res(UiR.string.google_failed) else null) }
+            return
+        }
+        viewModelScope.launch {
+            when (val r = guests.googleProfile(token)) {
+                is ApiResult.Success -> _uiState.update { s ->
+                    val phone = r.data.phone?.let(PhPhone::display) ?: s.phone
+                    s.copy(
+                        googleBusy = false, googleIdToken = token, googleEmail = r.data.email,
+                        name = r.data.name ?: s.name, phone = phone, nameError = null, phoneError = null,
+                        message = UiText.Res(if (PhPhone.isValid(phone)) UiR.string.google_signed_in else UiR.string.google_add_phone, listOf(r.data.email)),
+                    )
+                }
+                is ApiResult.Failure -> _uiState.update { it.copy(googleBusy = false, message = r.error.toUiText()) }
+            }
+        }
+    }
+
     fun dismissMessage() = _uiState.update { it.copy(message = null) }
 
     fun submit() {
@@ -85,7 +114,7 @@ class WelcomeViewModel @Inject constructor(
         }
         _uiState.update { it.copy(submitting = true, message = null) }
         viewModelScope.launch {
-            val result = guests.startSession(s.name, s.phone, s.otpCode.takeIf { s.otpRequired })
+            val result = guests.startSession(s.name, s.phone, s.otpCode.takeIf { s.otpRequired }, s.googleIdToken)
             when (result) {
                 is ApiResult.Success -> _uiState.update { it.copy(submitting = false, done = true) }
                 is ApiResult.Failure -> handleError(result.error)
@@ -122,6 +151,8 @@ class WelcomeViewModel @Inject constructor(
                         phoneError = error.firstErrorFor("phone")?.let(UiText::Raw),
                     )
                 }
+            // Google tokens last one hour: ask again, or continue without Google.
+            error.code == ApiErrorCode.GOOGLE_TOKEN_INVALID -> _uiState.update { it.copy(message = error.toUiText(), googleIdToken = null, googleEmail = null) }
             error.code in OTP_ERRORS -> _uiState.update { it.copy(message = error.toUiText(), otpCode = "") }
             else -> _uiState.update { it.copy(message = error.toUiText()) }
         }

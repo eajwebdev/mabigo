@@ -40,6 +40,12 @@ private val LightColors = lightColorScheme(
     onSurface = MabiColors.Ink,
     surfaceVariant = MabiColors.InputBackground,
     onSurfaceVariant = MabiColors.Slate,
+    // Dialogs, date picker, menus: white instead of Material's default lavender.
+    surfaceContainerLowest = MabiColors.White,
+    surfaceContainerLow = MabiColors.White,
+    surfaceContainer = MabiColors.White,
+    surfaceContainerHigh = MabiColors.White,
+    surfaceContainerHighest = MabiColors.InputBackground,
     outline = MabiColors.Line,
     outlineVariant = MabiColors.Line,
     error = MabiColors.Danger,

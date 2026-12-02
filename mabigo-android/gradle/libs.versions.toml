@@ -1,6 +1,6 @@
 # MabiGo Android version catalog: latest stable versions as of 2026-11-28 that still support
 # minSdk 23 (brief section 4). Newer releases of Compose (1.13 / BOM 2026.11.01), Navigation 2.10,
-# DataStore 1.3, play-services-maps 20.1 and Firebase BoM 35 raised their minSdk to 24.
+# DataStore 1.3 and Firebase BoM 35 raised their minSdk to 24.
 # Manifest merger fails the build if any dependency needs minSdk > 23; do not bump those
 # without checking.
 [versions]
@@ -16,9 +16,10 @@ kotlin = "2.4.21"
 ksp = "2.3.14"
 hilt = "2.60.1"
 androidxHilt = "1.4.0"
-# 2026.09.00 = Compose UI 1.12.1 + Material3 1.4.0 (last minSdk 23 BOM; maps-compose 9.0.1 is built on it)
+# 2026.09.00 = Compose UI 1.12.1 + Material3 1.4.0 (last minSdk 23 BOM)
 composeBom = "2026.09.00"
 activity = "1.13.0"
+credentials = "1.6.0"
 lifecycle = "2.11.1"
 # 2.10.x needs minSdk 24
 navigation = "2.9.8"
@@ -41,7 +42,7 @@ okhttp = "5.5.1"
 kotlinxSerialization = "1.13.0"
 coroutines = "1.11.0"
 pusher = "2.4.5"
-mapsCompose = "9.0.1"
+maplibre = "13.8.0"
 playServicesLocation = "21.4.0"
 secrets = "2.0.1"
 googleServices = "4.6.0"
@@ -113,9 +114,12 @@ pusher-java-client = { module = "com.pusher:pusher-java-client", version.ref = "
 
 # Google Play services / Maps / Firebase
 play-services-location = { module = "com.google.android.gms:play-services-location", version.ref = "playServicesLocation" }
-# play-services-maps 20.1.0 needs minSdk 24: pin 20.0.0 strictly (maps-compose would pull it up).
-play-services-maps = { module = "com.google.android.gms:play-services-maps", version = { strictly = "20.0.0" } }
-maps-compose = { module = "com.google.maps.android:maps-compose", version.ref = "mapsCompose" }
+androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
+androidx-credentials-play-services = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
+# googleid 1.2.x needs minSdk 24.
+google-id = { module = "com.google.android.libraries.identity.googleid:googleid", version = { strictly = "1.1.1" } }
+# OpenGL build: the default android-sdk is Vulkan only (Android 7+), MabiGo supports Android 6.
+maplibre = { module = "org.maplibre.gl:android-sdk-opengl", version.ref = "maplibre" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
 firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
 

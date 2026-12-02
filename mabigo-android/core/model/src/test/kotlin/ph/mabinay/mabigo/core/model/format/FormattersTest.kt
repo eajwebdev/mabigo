@@ -41,6 +41,8 @@ class PhPhoneTest {
         assertEquals("0917 123 4567", PhPhone.display("+639171234567"))
         assertEquals("0917 12", PhPhone.formatAsTyped("091712"))
         assertEquals("0917 123 4567", PhPhone.formatAsTyped("09171234567999"))
+        assertEquals("0917 123 4567", PhPhone.formatAsTyped("+63 917 123 4567"))
+        assertEquals("0917 123 4567", PhPhone.formatAsTyped("639171234567"))
     }
 }
 

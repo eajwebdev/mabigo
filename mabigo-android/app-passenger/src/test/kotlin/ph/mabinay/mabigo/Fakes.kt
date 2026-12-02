@@ -31,6 +31,7 @@ import ph.mabinay.mabigo.core.network.error.ApiError
 import ph.mabinay.mabigo.core.network.error.ApiErrorMapper
 import ph.mabinay.mabigo.core.network.model.DriverCardDto
 import ph.mabinay.mabigo.core.network.model.FareEstimateDto
+import ph.mabinay.mabigo.core.network.model.GoogleProfileDto
 import ph.mabinay.mabigo.core.network.model.OtpRequestResponse
 import ph.mabinay.mabigo.core.network.model.RideDto
 import ph.mabinay.mabigo.core.network.model.RidePage
@@ -90,7 +91,11 @@ class FakeGuests(var sessionResult: ApiResult<GuestProfile>? = null) : GuestRepo
     val sessionCalls = mutableListOf<Triple<String, String, String?>>()
     var otpRequests = 0
     override suspend fun hasSession() = profile.value != null
-    override suspend fun startSession(name: String, phone: String, otpCode: String?): ApiResult<GuestProfile> {
+    var googleResult: ApiResult<GoogleProfileDto> = ApiResult.Success(GoogleProfileDto("Juan Dela Cruz", "juan@gmail.com"))
+    var lastGoogleToken: String? = null
+    override suspend fun googleProfile(idToken: String) = googleResult
+    override suspend fun startSession(name: String, phone: String, otpCode: String?, googleIdToken: String?): ApiResult<GuestProfile> {
+        lastGoogleToken = googleIdToken
         sessionCalls += Triple(name, phone, otpCode)
         return sessionResult ?: ApiResult.Success(GuestProfile(name, phone, true).also { profile.value = it })
     }

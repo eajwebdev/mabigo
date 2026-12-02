@@ -34,6 +34,8 @@ fun ApiError.toUiText(): UiText {
             ApiErrorCode.ACTIVE_RIDE_EXISTS -> UiText.Res(R.string.error_active_ride)
             ApiErrorCode.TOO_MANY_BOOKINGS -> UiText.Res(R.string.error_too_many_bookings)
             ApiErrorCode.OUTSIDE_SERVICE_AREA -> UiText.Res(R.string.error_outside_area)
+            // Broken or unexpected answer (often a cut connection): the technical text helps nobody.
+            ApiErrorCode.LOCAL_PARSE_ERROR, ApiErrorCode.LOCAL_UNKNOWN -> UiText.Res(R.string.error_generic)
             else -> server?.let(UiText::Raw) ?: UiText.Res(R.string.error_generic)
         }
     }

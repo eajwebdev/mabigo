@@ -57,6 +57,8 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 getByName("release") {
                     isMinifyEnabled = true
                     isShrinkResources = true
+                    // Real phones only (MapLibre has native code; x86 is for emulators).
+                    ndk { abiFilters += setOf("arm64-v8a", "armeabi-v7a") }
                     proguardFiles(
                         getDefaultProguardFile("proguard-android-optimize.txt"),
                         "proguard-rules.pro",
@@ -76,6 +78,8 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 language { enableSplit = false }
             }
             packaging {
+                // Compressed native code: much smaller download on mobile data.
+                jniLibs.useLegacyPackaging = true
                 resources {
                     excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/versions/9/OSGI-INF/MANIFEST.MF")
                 }

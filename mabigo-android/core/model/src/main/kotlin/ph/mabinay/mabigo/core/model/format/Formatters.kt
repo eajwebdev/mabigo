@@ -52,9 +52,14 @@ object PhPhone {
         return "${local.substring(0, 4)} ${local.substring(4, 7)} ${local.substring(7)}"
     }
 
-    /** Formats while typing: keeps up to 11 digits, grouped 4-3-4 ("0917 123 4567"). */
+    /**
+     * Formats while typing: keeps up to 11 digits, grouped 4-3-4 ("0917 123 4567").
+     * Pasted or autofilled "+63 917..." numbers become "0917...".
+     */
     fun formatAsTyped(input: String): String {
-        val digits = input.filter { it.isDigit() }.take(11)
+        val all = input.filter { it.isDigit() }
+        val international = all.startsWith("63") && (input.trim().startsWith("+") || all.length >= 12)
+        val digits = (if (international) "0" + all.drop(2) else all).take(11)
         return buildString {
             digits.forEachIndexed { i, c ->
                 if (i == 4 || i == 7) append(' ')

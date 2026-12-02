@@ -46,4 +46,11 @@
     <string name="sos_close">Sirado</string>
     <string name="legal_privacy">Palisiya sa privacy</string>
     <string name="legal_terms">Mga kondisyon sa paggamit</string>
+    <!-- Sign in with Google (TODO: LGU review) -->
+    <string name="google_continue">Padayon gamit ang Google</string>
+    <string name="google_or">o</string>
+    <string name="google_failed">Wala mogana ang Google sign-in. Sulayi pag-usab, o gamita ang imong numero.</string>
+    <string name="google_signed_in">Naka-sign in isip %1$s.</string>
+    <string name="google_add_phone">Naka-sign in isip %1$s. Ibutang ang imong numero aron matawagan ka sa drayber.</string>
+    <string name="google_verify_phone">Naka-sign in isip %1$s. I-verify kausa ang imong numero pinaagi sa SMS, unya maka-log in ka na gamit ang Google.</string>
 </resources>

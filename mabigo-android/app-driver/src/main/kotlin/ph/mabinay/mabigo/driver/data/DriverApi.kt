@@ -40,6 +40,10 @@ interface DriverApi {
     @POST("driver/otp/verify")
     suspend fun verifyOtp(@Body body: OtpVerifyRequest): OtpVerifyResponse
 
+    @Headers("No-Auth: true")
+    @POST("driver/google")
+    suspend fun google(@Body body: DriverGoogleRequest): DriverGoogleResponse
+
     @GET("driver/me")
     suspend fun me(): DataEnvelope<DriverSelfDto>
 
@@ -93,7 +97,28 @@ interface DriverApi {
 }
 
 @Serializable
-data class OtpVerifyRequest(val phone: String, val code: String, @SerialName("device_name") val deviceName: String)
+data class OtpVerifyRequest(
+    val phone: String,
+    val code: String,
+    @SerialName("device_name") val deviceName: String,
+    @SerialName("google_id_token") val googleIdToken: String? = null,
+)
+
+@Serializable
+data class DriverGoogleRequest(
+    @SerialName("google_id_token") val googleIdToken: String,
+    @SerialName("device_name") val deviceName: String,
+)
+
+/** [linked] false = no driver uses this Google account yet: the phone must be verified by SMS first. */
+@Serializable
+data class DriverGoogleResponse(
+    val linked: Boolean,
+    val name: String? = null,
+    val email: String? = null,
+    val token: String? = null,
+    val driver: DriverSelfDto? = null,
+)
 
 @Serializable
 data class OtpVerifyResponse(val token: String, @SerialName("is_new") val isNew: Boolean = false, val driver: DriverSelfDto)

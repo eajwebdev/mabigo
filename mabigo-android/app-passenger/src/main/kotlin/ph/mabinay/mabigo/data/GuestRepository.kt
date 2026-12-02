@@ -14,6 +14,8 @@ import ph.mabinay.mabigo.core.network.ApiResult
 import ph.mabinay.mabigo.core.network.MabiGoApi
 import ph.mabinay.mabigo.core.network.map
 import ph.mabinay.mabigo.core.network.model.FcmTokenRequest
+import ph.mabinay.mabigo.core.network.model.GoogleProfileDto
+import ph.mabinay.mabigo.core.network.model.GoogleTokenRequest
 import ph.mabinay.mabigo.core.network.model.GuestProfileRequest
 import ph.mabinay.mabigo.core.network.model.GuestSessionRequest
 import ph.mabinay.mabigo.core.network.model.OtpRequestResponse
@@ -34,7 +36,10 @@ interface GuestRepository {
     suspend fun hasSession(): Boolean
 
     /** Creates/refreshes the guest session. `otpCode` only when the API answered OTP_REQUIRED. */
-    suspend fun startSession(name: String, phone: String, otpCode: String? = null): ApiResult<GuestProfile>
+    suspend fun startSession(name: String, phone: String, otpCode: String? = null, googleIdToken: String? = null): ApiResult<GuestProfile>
+
+    /** Name and number to fill in for a Google account (optional, the passenger still has no account). */
+    suspend fun googleProfile(idToken: String): ApiResult<GoogleProfileDto>
 
     suspend fun requestOtp(phone: String): ApiResult<OtpRequestResponse>
 
@@ -66,9 +71,12 @@ class DefaultGuestRepository @Inject constructor(
     override suspend fun hasSession(): Boolean =
         !tokenStore.token.first().isNullOrBlank() && profileStore.profile.first() != null
 
-    override suspend fun startSession(name: String, phone: String, otpCode: String?): ApiResult<GuestProfile> {
+    override suspend fun googleProfile(idToken: String): ApiResult<GoogleProfileDto> =
+        safeApiCall { api.guestGoogle(GoogleTokenRequest(idToken)) }
+
+    override suspend fun startSession(name: String, phone: String, otpCode: String?, googleIdToken: String?): ApiResult<GuestProfile> {
         val normalized = PhPhone.normalize(phone) ?: phone
-        val request = GuestSessionRequest(profileStore.deviceUuid(), name.trim(), normalized, otpCode)
+        val request = GuestSessionRequest(profileStore.deviceUuid(), name.trim(), normalized, otpCode, googleIdToken)
         return safeApiCall { api.guestSession(request) }
             .map { response ->
                 tokenStore.save(response.token)

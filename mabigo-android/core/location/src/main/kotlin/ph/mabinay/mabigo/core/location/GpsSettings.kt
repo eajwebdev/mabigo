@@ -9,6 +9,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import androidx.core.location.LocationManagerCompat
@@ -46,6 +47,9 @@ class GpsSettings @Inject constructor(
     fun isLocationEnabled(): Boolean =
         context.getSystemService<LocationManager>()?.let { LocationManagerCompat.isLocationEnabled(it) } ?: false
 
+    /** The GPS chip is on: good enough outdoors even without Google's optional "Location Accuracy". */
+    fun isGpsOn(): Boolean = context.isGpsOn()
+
     /** Emits whenever the user toggles location in quick settings. */
     val locationEnabled: Flow<Boolean> = callbackFlow {
         val receiver = object : BroadcastReceiver() {
@@ -75,7 +79,7 @@ class GpsSettings @Inject constructor(
         } catch (e: ResolvableApiException) {
             GpsCheckResult.Resolvable(IntentSenderRequest.Builder(e.resolution).build())
         } catch (_: ApiException) {
-            GpsCheckResult.Unavailable
+            if (isGpsOn()) GpsCheckResult.Enabled else GpsCheckResult.Unavailable
         }
     }
 
@@ -92,8 +96,13 @@ class GpsSettings @Inject constructor(
  */
 @Composable
 fun rememberGpsResolutionLauncher(onResult: (enabled: Boolean) -> Unit): (IntentSenderRequest) -> Unit {
+    val context = LocalContext.current
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-        onResult(result.resultCode == android.app.Activity.RESULT_OK)
+        // "No thanks" to Location Accuracy is fine as long as GPS itself is on.
+        onResult(result.resultCode == android.app.Activity.RESULT_OK || context.isGpsOn())
     }
     return { request -> launcher.launch(request) }
 }
+
+private fun Context.isGpsOn(): Boolean =
+    getSystemService<LocationManager>()?.let { runCatching { it.isProviderEnabled(LocationManager.GPS_PROVIDER) }.getOrDefault(false) } ?: false

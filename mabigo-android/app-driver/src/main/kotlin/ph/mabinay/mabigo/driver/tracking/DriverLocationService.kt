@@ -74,10 +74,16 @@ class DriverLocationService : Service() {
 
         // GPS -> Room. Re-subscribes when the API switches idle <-> trip intervals.
         s.launch {
-            tracking.state.map { it.spec }.distinctUntilChanged().collectLatest { spec ->
-                location.locationUpdates(spec.intervalMs, spec.minDistanceM).catch { }.collect { fix ->
+            tracking.state.map { it.spec to it.onRide }.distinctUntilChanged().collectLatest { (spec, onRide) ->
+                // On a trip take every fix and filter here: a driver who waits in place still reports now and then,
+                // so the passenger does not see "last updated" warnings (a dead GPS still shows as stale).
+                var queued: LocationFix? = null
+                location.locationUpdates(spec.intervalMs, if (onRide) 0f else spec.minDistanceM).catch { }.collect { fix ->
                     lastFix = fix
-                    queue.add(fix, tracking.state.value.activeRideId)
+                    if (!onRide || StillFilter.shouldSend(queued, fix, spec.minDistanceM)) {
+                        queued = fix
+                        queue.add(fix, tracking.state.value.activeRideId)
+                    }
                 }
             }
         }

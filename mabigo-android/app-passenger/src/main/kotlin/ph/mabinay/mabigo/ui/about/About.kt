@@ -58,13 +58,14 @@ data class AboutUiState(
     val termsUrl: String? = null,
     val lguHotline: String? = null,
     val showDevTools: Boolean = BuildConfig.DEBUG,
+    val googleClientId: String? = null,
 )
 
 @HiltViewModel
 class AboutViewModel @Inject constructor(private val lookups: LookupRepository, env: MabiGoEnvironment) : ViewModel() {
     private val base = env.apiBaseUrl
     val uiState: StateFlow<AboutUiState> = lookups.config
-        .map { AboutUiState(privacyUrl = LegalUrls.privacy(it.privacyUrl, base), termsUrl = LegalUrls.terms(it.termsUrl, base), lguHotline = it.lguHotline) }
+        .map { AboutUiState(privacyUrl = LegalUrls.privacy(it.privacyUrl, base), termsUrl = LegalUrls.terms(it.termsUrl, base), lguHotline = it.lguHotline, googleClientId = it.googleClientId) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, AboutUiState(privacyUrl = LegalUrls.privacy(null, base), termsUrl = LegalUrls.terms(null, base)))
 
     init {

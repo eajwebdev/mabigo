@@ -6,8 +6,9 @@
     <string name="map_waiting_fix">Waiting for GPS…</string>
     <string name="map_user_fix">You: %1$.5f, %2$.5f (±%3$.0f m)</string>
     <string name="map_test_driver">Test driver</string>
-    <string name="map_key_missing">MAPS_API_KEY is empty, so map tiles cannot load. Add your key to local.properties and rebuild.</string>
     <string name="map_permission_rationale">MabiGo uses your location to set the pickup pin so the driver can find you.</string>
     <string name="map_allow_location">Allow location</string>
     <string name="map_hint">Drag the pink pin to move pickup. Tap the map to set drop-off.</string>
+    <!-- MapLibre style. OpenFreeMap: free, no key, OpenStreetMap data. Change it to use your own tile server. -->
+    <string name="map_style_url" translatable="false">https://tiles.openfreemap.org/styles/bright</string>
 </resources>

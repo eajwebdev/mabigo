@@ -9,6 +9,8 @@ import ph.mabinay.mabigo.core.network.model.ConfigDto
 import ph.mabinay.mabigo.core.network.model.DataEnvelope
 import ph.mabinay.mabigo.core.network.model.FareEstimateDto
 import ph.mabinay.mabigo.core.network.model.FcmTokenRequest
+import ph.mabinay.mabigo.core.network.model.GoogleProfileDto
+import ph.mabinay.mabigo.core.network.model.GoogleTokenRequest
 import ph.mabinay.mabigo.core.network.model.GuestDto
 import ph.mabinay.mabigo.core.network.model.GuestProfileRequest
 import ph.mabinay.mabigo.core.network.model.GuestSessionRequest
@@ -48,6 +50,10 @@ interface MabiGoApi {
     @Headers("No-Auth: true")
     @POST("guest/session")
     suspend fun guestSession(@Body body: GuestSessionRequest): GuestSessionResponse
+
+    @Headers("No-Auth: true")
+    @POST("guest/google")
+    suspend fun guestGoogle(@Body body: GoogleTokenRequest): GoogleProfileDto
 
     @Headers("No-Auth: true")
     @POST("guest/otp/request")

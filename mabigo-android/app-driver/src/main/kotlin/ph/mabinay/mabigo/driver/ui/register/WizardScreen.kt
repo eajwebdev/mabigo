@@ -74,7 +74,9 @@ import ph.mabinay.mabigo.driver.ui.common.documentTone
 import ph.mabinay.mabigo.driver.ui.common.documentStatusRes
 import ph.mabinay.mabigo.driver.ui.common.documentLabelRes
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneOffset
+import ph.mabinay.mabigo.core.model.format.PhPhone
 
 @Composable
 fun WizardRoute(onBack: () -> Unit, onOpenPhoto: (String) -> Unit, onDone: (GateDestination) -> Unit, viewModel: WizardViewModel = hiltViewModel()) {
@@ -134,7 +136,7 @@ fun WizardScreen(
                     BarangayField(state, err("barangay_id")?.asString()) { id, name -> onEdit { it.copy(barangayId = id, barangayName = name) } }
                     MabiTextField(f.address, { v -> onEdit { it.copy(address = v) } }, stringResource(R.string.field_address), error = err("address")?.asString())
                     MabiTextField(f.emergencyName, { v -> onEdit { it.copy(emergencyName = v) } }, stringResource(R.string.field_emergency_name), error = err("emergency_contact_name")?.asString())
-                    MabiTextField(f.emergencyPhone, { v -> onEdit { it.copy(emergencyPhone = ph.mabinay.mabigo.core.model.format.PhPhone.formatAsTyped(v)) } }, stringResource(R.string.field_emergency_phone),
+                    MabiTextField(f.emergencyPhone, { v -> onEdit { it.copy(emergencyPhone = v) } }, stringResource(R.string.field_emergency_phone), format = PhPhone::formatAsTyped,
                         placeholder = "09XX XXX XXXX", error = err("emergency_contact_phone")?.asString(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone))
                 }
                 WizardStep.Vehicle -> {
@@ -210,7 +212,15 @@ private fun DateField(label: String, value: String, error: String?, future: Bool
             supportingText = stringResource(if (future) R.string.field_date_future_hint else R.string.field_date_hint))
     }
     if (open) {
-        val picker = rememberDatePickerState()
+        // Open near the likely year (birthdate: adults; license: the coming years), not on today.
+        val year = LocalDate.now().year
+        val current = remember(value) { runCatching { LocalDate.parse(value) }.getOrNull() }
+        val shown = current ?: if (future) LocalDate.now() else LocalDate.of(year - 30, 1, 1)
+        val picker = rememberDatePickerState(
+            initialSelectedDateMillis = current?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
+            initialDisplayedMonthMillis = shown.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+            yearRange = if (future) year..(year + 12) else (year - 90)..(year - 18),
+        )
         DatePickerDialog(
             onDismissRequest = { open = false },
             confirmButton = {

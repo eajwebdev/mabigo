@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import ph.mabinay.mabigo.core.designsystem.component.LightStatusBarIcons
 import ph.mabinay.mabigo.core.ui.AutoOfflineBanner
 import ph.mabinay.mabigo.core.designsystem.component.MabiButton
 import ph.mabinay.mabigo.core.designsystem.component.MabiButtonStyle
@@ -172,6 +173,7 @@ fun OfferRoute(onAccepted: (Long) -> Unit, onDone: () -> Unit, viewModel: OfferV
 @Composable
 fun OfferScreen(state: OfferUiState, onAccept: () -> Unit, onDecline: () -> Unit, onDismiss: () -> Unit) {
     val offer = state.offer
+    LightStatusBarIcons()
     Column(Modifier.fillMaxSize().background(MabiColors.Navy).statusBarsPadding().navigationBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         AutoOfflineBanner()
         if (offer == null) {

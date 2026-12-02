@@ -145,8 +145,9 @@ class HomeViewModel @Inject constructor(
                             showBackgroundLocationCard = device.needsBackgroundLocation() && !device.hasBackgroundLocation(),
                         )
                     }
-                    reconcileOnlineMode()
-                    (rides.activeRide() as? ApiResult.Success)?.data?.let { _events.send(HomeEvent.OpenTrip(it.id)) }
+                    val ride = (rides.activeRide() as? ApiResult.Success)?.data
+                    if (ride != null) resumeTracking() else reconcileOnlineMode()
+                    ride?.let { _events.send(HomeEvent.OpenTrip(it.id)) }
                     (account.stats() as? ApiResult.Success)?.data?.let { s -> _uiState.update { it.copy(stats = s) } }
                 }
                 is ApiResult.Failure -> {
@@ -163,6 +164,16 @@ class HomeViewModel @Inject constructor(
             onlineMode.set(false)
             availability.goOffline()
         }
+    }
+
+    /**
+     * Android closed the app during a ride (crash, update, battery saver): the passenger and the LGU are still
+     * following this trip, and the driver has just opened the app, so tracking continues without another tap.
+     */
+    private suspend fun resumeTracking() {
+        if (tracking.state.value.running || device.locationPermission() != LocationPermissionStatus.Precise) return
+        onlineMode.set(true)
+        _events.send(HomeEvent.StartService)
     }
 
     fun toggleOnline() {

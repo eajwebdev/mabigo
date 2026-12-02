@@ -13,5 +13,9 @@ dependencies {
     api(projects.core.network)
     api(projects.core.designsystem)
     implementation(libs.coil.compose)
+    // Sign in with Google (Credential Manager)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.google.id)
     implementation(libs.coil.network.okhttp)
 }

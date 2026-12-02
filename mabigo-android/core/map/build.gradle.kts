@@ -12,8 +12,7 @@ dependencies {
     implementation(projects.core.designsystem)
     implementation(projects.core.location)
 
-    api(libs.maps.compose)
-    api(libs.play.services.maps)
+    implementation(libs.maplibre)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.kotlinx.coroutines.android)

@@ -12,7 +12,7 @@ Municipality of Mabinay, Negros Oriental. Built and donated by
 | `core/network` | Retrofit + OkHttp + kotlinx.serialization, `ApiError`, `ApiResult`, `NetworkMonitor` |
 | `core/realtime` | Laravel Reverb (Pusher protocol) client, `Flow<RealtimeEvent>`, reconnect with backoff |
 | `core/location` | Fused location Flows, permission helpers (API 23 to 36), GPS-off dialog |
-| `core/map` | `MabiGoMap`, `AnimatedDriverMarker`, muted map style |
+| `core/map` | `MabiGoMap` (MapLibre Native), gliding driver markers |
 | `core/database` | Room: `queued_locations`, `barangays`, `places` |
 | `core/datastore` | DataStore: token, guest profile, settings |
 | `core/ui` | Shared UI glue: `UiText` + API error texts, screen header, blocked notice, dial/share, Coil `PersonAvatar` |
@@ -28,7 +28,8 @@ Java 17, R8 for release, Lint `NewApi` = error.
 `gradle/libs.versions.toml` uses the latest stable versions **that still support minSdk 23**.
 These newer releases require minSdk 24 and are deliberately not used:
 Compose BOM 2026.11.01 (Compose 1.13 / Material3 1.5), Navigation 2.10, DataStore 1.3,
-play-services-maps 20.1 (pinned `strictly` to 20.0.0) and Firebase BoM 35. The manifest merger fails
+Firebase BoM 35 and googleid 1.2 (pinned to 1.1.1). MapLibre uses the OpenGL artifact
+(`android-sdk-opengl`), because the default one needs Vulkan (Android 7+). The manifest merger fails
 the build if any dependency needs minSdk > 23, so an accidental bump is caught immediately.
 
 ## Requirements
@@ -45,7 +46,6 @@ safe default in `local.defaults.properties`, so the app builds with no keys at a
 
 | Key | Used for | Default |
 | --- | --- | --- |
-| `MAPS_API_KEY` | Google Maps SDK for Android | empty (map shows no tiles) |
 | `MABIGO_API_BASE_URL` | Debug API URL | `http://10.0.2.2:8000/api/v1/` |
 | `REVERB_HOST` | Debug Reverb host | `10.0.2.2` |
 | `REVERB_PORT` | Debug Reverb port | `8080` |
@@ -57,9 +57,10 @@ safe default in `local.defaults.properties`, so the app builds with no keys at a
 
 Put comments on their own line: in `.properties` files `KEY=value # note` makes `# note` part of the value.
 
-**Google Maps key:** Google Cloud Console > Maps SDK for Android > create a key and restrict it to
-`ph.mabinay.mabigo` and `ph.mabinay.mabigo.driver` with your debug/release SHA-1
-(`./gradlew :app-passenger:signingReport`).
+**Map:** MapLibre Native with OpenStreetMap data from [OpenFreeMap](https://openfreemap.org): no key and no billing.
+To use another style or your own tile server, change `map_style_url` in `core/map/src/main/res/values/strings.xml`.
+
+**Sign in with Google** (optional): no Android setting, see `mabigo-api/docs/google-sign-in.md`.
 
 ## 2. Firebase (push notifications): optional for now
 

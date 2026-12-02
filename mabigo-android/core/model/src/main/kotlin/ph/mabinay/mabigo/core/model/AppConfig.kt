@@ -11,6 +11,8 @@ data class AppConfig(
     val privacyUrl: String? = null,
     val termsUrl: String? = null,
     val serviceArea: ServiceArea? = null,
+    /** OAuth client id for "Continue with Google"; null = not offered. */
+    val googleClientId: String? = null,
 ) {
     fun maxPassengersFor(type: VehicleType): Int = (maxPassengers[type] ?: 1).coerceAtLeast(1)
 }

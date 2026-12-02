@@ -29,6 +29,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -37,10 +38,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import ph.mabinay.mabigo.R
 import ph.mabinay.mabigo.core.designsystem.R as DsR
 import ph.mabinay.mabigo.core.designsystem.brand.MabiGoLogoStacked
@@ -49,20 +52,26 @@ import ph.mabinay.mabigo.core.designsystem.component.MabiTextField
 import ph.mabinay.mabigo.core.designsystem.eaj.PoweredByEAJ
 import ph.mabinay.mabigo.core.designsystem.theme.MabiColors
 import ph.mabinay.mabigo.core.designsystem.theme.MabiGoTheme
+import ph.mabinay.mabigo.core.model.format.PhPhone
 import ph.mabinay.mabigo.core.ui.BlockedNotice
+import ph.mabinay.mabigo.core.ui.ContinueWithGoogleButton
 import ph.mabinay.mabigo.core.ui.OfflineBanner
+import ph.mabinay.mabigo.core.ui.OrDivider
 import ph.mabinay.mabigo.core.ui.openUrl
+import ph.mabinay.mabigo.core.ui.requestGoogleIdToken
 
 @Composable
 fun WelcomeRoute(
     onDone: () -> Unit,
     privacyUrl: String?,
     lguHotline: String?,
+    googleClientId: String? = null,
     viewModel: WelcomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(state.done) { if (state.done) onDone() }
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     WelcomeScreen(
         state = state,
         lguHotline = lguHotline,
@@ -73,6 +82,13 @@ fun WelcomeRoute(
         onResendOtp = viewModel::resendOtp,
         onOpenPrivacy = { privacyUrl?.let { openUrl(context, it) } },
         onSubmit = viewModel::submit,
+        onGoogle = googleClientId?.let { id ->
+            {
+                viewModel.onGoogleStarted()
+                scope.launch { viewModel.onGoogleResult(requestGoogleIdToken(context, id)) }
+                Unit
+            }
+        },
     )
 }
 
@@ -88,6 +104,8 @@ fun WelcomeScreen(
     onOpenPrivacy: () -> Unit,
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Null = Google sign-in is not set up by the LGU. */
+    onGoogle: (() -> Unit)? = null,
 ) {
     Column(modifier.fillMaxSize().background(MabiColors.Background)) {
         Column(
@@ -110,7 +128,7 @@ fun WelcomeScreen(
             Text(
                 stringResource(R.string.welcome_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MabiColors.Slate,
+                color = MabiColors.Slate, textAlign = TextAlign.Center,
             )
 
             val blocked = state.blockedMessage
@@ -126,6 +144,10 @@ fun WelcomeScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                if (onGoogle != null && state.googleEmail == null) {
+                    ContinueWithGoogleButton(onGoogle, loading = state.googleBusy)
+                    OrDivider(Modifier.padding(vertical = 6.dp))
+                }
                 MabiTextField(
                     value = state.name,
                     onValueChange = onNameChange,
@@ -138,6 +160,7 @@ fun WelcomeScreen(
                 MabiTextField(
                     value = state.phone,
                     onValueChange = onPhoneChange,
+                    format = PhPhone::formatAsTyped,
                     label = stringResource(R.string.welcome_phone),
                     placeholder = stringResource(R.string.welcome_phone_hint),
                     supportingText = stringResource(R.string.welcome_phone_help),

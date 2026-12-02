@@ -72,6 +72,7 @@ fun PassengerNavHost(openRideId: Long? = null, onRideOpened: () -> Unit = {}) {
                 onDone = { nav.navigate(HomeDestination) { popUpTo(WelcomeDestination) { inclusive = true } } },
                 privacyUrl = config.privacyUrl,
                 lguHotline = config.lguHotline,
+                googleClientId = config.googleClientId,
             )
         }
         composable<HomeDestination> {

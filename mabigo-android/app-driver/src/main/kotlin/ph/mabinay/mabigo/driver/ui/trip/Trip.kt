@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,7 +43,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import com.google.android.gms.maps.CameraUpdateFactory
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,9 +61,7 @@ import ph.mabinay.mabigo.core.designsystem.theme.MabiColors
 import ph.mabinay.mabigo.core.designsystem.theme.MabiGoTheme
 import ph.mabinay.mabigo.core.location.LocationClient
 import ph.mabinay.mabigo.core.map.MabiGoMap
-import ph.mabinay.mabigo.core.map.MabiGoMapDefaults
-import ph.mabinay.mabigo.core.map.rememberMabiGoCameraState
-import ph.mabinay.mabigo.core.map.toLatLng
+import ph.mabinay.mabigo.core.map.rememberMabiGoCamera
 import ph.mabinay.mabigo.core.model.Eta
 import ph.mabinay.mabigo.core.model.GeoPoint
 import ph.mabinay.mabigo.core.model.RideStatus
@@ -274,11 +272,11 @@ fun navigateTo(context: Context, p: GeoPoint) {
 fun TripRoute(onDone: () -> Unit, viewModel: TripViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val camera = rememberMabiGoCameraState()
+    val camera = rememberMabiGoCamera()
     var cancelDialog by remember { mutableStateOf(false) }
     LaunchedEffect(state.finished) { if (state.finished) onDone() }
     val focus = state.me ?: state.ride?.pickup?.point
-    LaunchedEffect(focus) { focus?.let { camera.animate(CameraUpdateFactory.newLatLngZoom(it.toLatLng(), MabiGoMapDefaults.STREET_ZOOM - 1), 800) } }
+    LaunchedEffect(focus) { focus?.let { camera.animateTo(it, durationMillis = 800) } }
     TripScreen(
         state = state,
         onNavigate = { p -> navigateTo(context, p) },
@@ -293,7 +291,7 @@ fun TripRoute(onDone: () -> Unit, viewModel: TripViewModel = hiltViewModel()) {
             val ride = state.ride
             val target = if (ride?.status == RideStatus.OnTrip) ride.dropoff.point else ride?.pickup?.point
             MabiGoMap(m, camera, userLocation = state.me, pickup = ride?.pickup?.point?.takeIf { ride.status != RideStatus.OnTrip },
-                dropOff = ride?.dropoff?.point, route = listOfNotNull(state.me, target))
+                dropOff = ride?.dropoff?.point, route = listOfNotNull(state.me, target), contentPadding = PaddingValues(top = 104.dp))
         },
     )
     if (cancelDialog) DriverCancelDialog(onConfirm = { cancelDialog = false; viewModel.cancel(it) }, onDismiss = { cancelDialog = false })

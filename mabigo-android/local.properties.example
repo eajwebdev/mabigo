@@ -6,10 +6,6 @@
 # Android Studio writes this line itself.
 sdk.dir=C\:\\Users\\you\\AppData\\Local\\Android\\Sdk
 
-# Google Maps SDK for Android key. Restrict it to both package names + your SHA-1:
-#   ph.mabinay.mabigo   and   ph.mabinay.mabigo.driver
-MAPS_API_KEY=
-
 # ---- Debug builds (local Laravel API) ----
 # Emulator -> host machine is 10.0.2.2. On a real phone use your PC's LAN IP, e.g. http://192.168.1.20:8000/api/v1/
 MABIGO_API_BASE_URL=http://10.0.2.2:8000/api/v1/

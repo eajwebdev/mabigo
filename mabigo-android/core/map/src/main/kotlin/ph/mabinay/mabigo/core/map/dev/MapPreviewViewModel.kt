@@ -23,7 +23,6 @@ import ph.mabinay.mabigo.core.location.GpsSettings
 import ph.mabinay.mabigo.core.location.LocationClient
 import ph.mabinay.mabigo.core.location.LocationPermissionStatus
 import ph.mabinay.mabigo.core.location.LocationPermissions
-import ph.mabinay.mabigo.core.map.MapsApiKey
 import ph.mabinay.mabigo.core.map.MarkerMath
 import ph.mabinay.mabigo.core.model.GeoPoint
 import ph.mabinay.mabigo.core.model.LocationFix
@@ -32,7 +31,6 @@ import javax.inject.Inject
 data class MapPreviewUiState(
     val permission: LocationPermissionStatus = LocationPermissionStatus.Denied,
     val gpsEnabled: Boolean = true,
-    val mapsKeyConfigured: Boolean = true,
     val user: LocationFix? = null,
     val pickup: GeoPoint? = null,
     val dropOff: GeoPoint? = null,
@@ -57,7 +55,6 @@ class MapPreviewViewModel @Inject constructor(
         MapPreviewUiState(
             permission = LocationPermissions.status(context),
             gpsEnabled = gpsSettings.isLocationEnabled(),
-            mapsKeyConfigured = MapsApiKey.isConfigured(context),
         ),
     )
     val uiState: StateFlow<MapPreviewUiState> = _uiState.asStateFlow()

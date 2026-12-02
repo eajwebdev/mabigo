@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,7 +34,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.google.android.gms.maps.CameraUpdateFactory
 import ph.mabinay.mabigo.R
 import ph.mabinay.mabigo.core.designsystem.R as DsR
 import ph.mabinay.mabigo.core.designsystem.component.ErrorState
@@ -44,9 +44,7 @@ import ph.mabinay.mabigo.core.designsystem.theme.MabiColors
 import ph.mabinay.mabigo.core.designsystem.theme.MabiGoTheme
 import ph.mabinay.mabigo.core.map.DriverMarker
 import ph.mabinay.mabigo.core.map.MabiGoMap
-import ph.mabinay.mabigo.core.map.MabiGoMapDefaults
-import ph.mabinay.mabigo.core.map.rememberMabiGoCameraState
-import ph.mabinay.mabigo.core.map.toLatLng
+import ph.mabinay.mabigo.core.map.rememberMabiGoCamera
 import ph.mabinay.mabigo.core.model.GeoPoint
 import ph.mabinay.mabigo.core.model.RideStatus
 import ph.mabinay.mabigo.core.network.model.DriverCardDto
@@ -70,7 +68,7 @@ fun RideRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val camera = rememberMabiGoCameraState()
+    val camera = rememberMabiGoCamera()
     LaunchedEffect(Unit) {
         viewModel.events.collect {
             when (it) {
@@ -84,7 +82,7 @@ fun RideRoute(
     // Keep the important point in view: driver while tracking, else pickup.
     val focus = (if (state.stage.isTracking) state.driverPosition else null) ?: state.ride?.pickup?.point
     LaunchedEffect(focus) {
-        focus?.let { camera.animate(CameraUpdateFactory.newLatLngZoom(it.toLatLng(), MabiGoMapDefaults.STREET_ZOOM - 1), 800) }
+        focus?.let { camera.animateTo(it, durationMillis = 800) }
     }
 
     val shareSubject = stringResource(R.string.ride_share_subject)
@@ -111,7 +109,8 @@ fun RideRoute(
             }
             MabiGoMap(
                 modifier = modifier,
-                cameraPositionState = camera,
+                camera = camera,
+                contentPadding = PaddingValues(top = 88.dp),
                 pickup = ride?.pickup?.point?.takeIf { state.stage != RideStage.OnTrip },
                 dropOff = ride?.dropoff?.point,
                 route = if (state.stage.isTracking) listOfNotNull(state.driverPosition, target) else listOfNotNull(ride?.pickup?.point, ride?.dropoff?.point),
@@ -144,10 +143,16 @@ fun RideScreen(
     onBookAgain: () -> Unit,
     map: @Composable (Modifier) -> Unit,
 ) {
+    // Driver card, call, share and SOS must fit without scrolling; the rating form needs even more room.
+    val mapWeight = when (state.stage) {
+        RideStage.Searching, RideStage.Loading -> 0.55f
+        RideStage.Completed -> 0.3f
+        else -> 0.42f
+    }
     Column(Modifier.fillMaxSize().background(MabiColors.Background)) {
-        Box(Modifier.fillMaxWidth().weight(0.5f)) {
+        Box(Modifier.fillMaxWidth().weight(mapWeight)) {
             map(Modifier.fillMaxSize())
-            if (state.stage == RideStage.Searching) RadarPulse(Modifier.align(Alignment.Center))
+            if (state.stage == RideStage.Searching) RadarPulse(Modifier.align(Alignment.Center).padding(top = 88.dp))
             Column(Modifier.fillMaxWidth().statusBarsPadding().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
                     Modifier.fillMaxWidth().background(MabiColors.Navy, RoundedCornerShape(16.dp)).padding(end = 10.dp),
@@ -164,7 +169,6 @@ fun RideScreen(
                     )
                     if (state.stage.isTracking || state.stage == RideStage.Searching) {
                         ConnectionChip(state.connection)
-
                     }
                 }
                 OfflineBanner(state.isOnline, onRetry)
@@ -182,7 +186,7 @@ fun RideScreen(
         Column(
             Modifier
                 .fillMaxWidth()
-                .weight(0.5f)
+                .weight(1f - mapWeight)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp)
                 .navigationBarsPadding(),

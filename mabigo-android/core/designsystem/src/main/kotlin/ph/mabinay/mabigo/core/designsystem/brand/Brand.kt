@@ -31,6 +31,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import ph.mabinay.mabigo.core.designsystem.R
+import ph.mabinay.mabigo.core.designsystem.component.LightStatusBarIcons
 import ph.mabinay.mabigo.core.designsystem.eaj.openEajFacebook
 import ph.mabinay.mabigo.core.designsystem.theme.MabiColors
 import ph.mabinay.mabigo.core.designsystem.theme.MabiGoTheme
@@ -88,6 +89,7 @@ fun BrandedSplash(
     subtitle: String? = null,
 ) {
     val context = LocalContext.current
+    LightStatusBarIcons()
     Box(
         modifier = modifier
             .fillMaxSize()
