@@ -11,6 +11,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import ph.mabinay.mabigo.core.designsystem.theme.MabiGoTheme
 import ph.mabinay.mabigo.navigation.PassengerNavHost
 import ph.mabinay.mabigo.push.RideNotifications
+import ph.mabinay.mabigo.ui.update.AppUpdateGateRoute
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -26,7 +27,10 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) readRideId(intent)
         setContent {
             MabiGoTheme {
-                PassengerNavHost(openRideId = pendingRideId.value, onRideOpened = { pendingRideId.value = null })
+                // Blocks every screen while this version is too old (Admin > App Updates).
+                AppUpdateGateRoute {
+                    PassengerNavHost(openRideId = pendingRideId.value, onRideOpened = { pendingRideId.value = null })
+                }
             }
         }
     }

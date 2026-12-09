@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\AuditLog;
 use App\Models\Barangay;
 use App\Support\Geo\Point;
+use App\Support\Settings;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -57,10 +58,10 @@ class ImportBarangays extends Command
         }
         fclose($fh);
 
-        $area = config('mabigo.service_area');
+        $area = Settings::serviceArea();
         foreach ($rows as $name => $p) {
             if ($p->lat < $area['south'] || $p->lat > $area['north'] || $p->lng < $area['west'] || $p->lng > $area['east']) {
-                $this->warn("{$name} ({$p->lat}, {$p->lng}) is outside MABIGO_SERVICE_AREA; check the coordinates or widen the area.");
+                $this->warn("{$name} ({$p->lat}, {$p->lng}) is outside the service area (Admin > Settings); check the coordinates or widen the area.");
             }
         }
 

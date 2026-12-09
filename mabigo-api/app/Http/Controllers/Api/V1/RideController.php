@@ -47,10 +47,10 @@ class RideController extends Controller
 
         // Brief 3.1: 5 booking attempts per 10 minutes per device.
         $key = 'book:'.$guest->device_uuid;
-        if (RateLimiter::tooManyAttempts($key, (int) config('mabigo.guest.booking_attempts', 5))) {
+        if (RateLimiter::tooManyAttempts($key, Settings::int('guest_booking_attempts'))) {
             throw new ApiException('Too many booking attempts. Please wait a few minutes.', 'TOO_MANY_BOOKINGS', 429, headers: ['Retry-After' => (string) RateLimiter::availableIn($key)]);
         }
-        RateLimiter::hit($key, (int) config('mabigo.guest.booking_attempts_window_minutes', 10) * 60);
+        RateLimiter::hit($key, Settings::int('guest_booking_attempts_window_minutes') * 60);
 
         $data = $request->validate([
             'vehicle_type' => ['required', Rule::enum(VehicleType::class)],
@@ -76,7 +76,7 @@ class RideController extends Controller
         }
 
         $pickup = Point::make($data['pickup_lat'], $data['pickup_lng']);
-        $area = config('mabigo.service_area');
+        $area = Settings::serviceArea();
         if (! (new BoundingBox($area['south'], $area['west'], $area['north'], $area['east']))->contains($pickup)) {
             throw new ApiException('MabiGo is only available inside Mabinay for now.', 'OUTSIDE_SERVICE_AREA', 422, [
                 'pickup' => ['The pickup point is outside the Mabinay service area.'],
@@ -189,7 +189,7 @@ class RideController extends Controller
             'sos_id' => $alert->id,
             'message' => 'Help is on the way. The LGU has been alerted.',
             'lgu_hotline' => $hotline === 'TODO' ? null : $hotline,
-            'emergency_number' => '911',
+            'emergency_number' => Settings::string('emergency_number'),
         ], 201);
     }
 

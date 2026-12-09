@@ -43,6 +43,44 @@
         </x-admin.card>
 
         <div class="space-y-5">
+        <x-admin.card title="SMS (login codes, approvals, SOS)" icon="phone" id="sms" class="scroll-mt-24">
+            @if ($smsConfigured)
+                <p class="mb-4 flex items-center gap-2 rounded-xl bg-green-50 px-4 py-3 text-sm text-green-900"><x-icon name="check-circle" class="size-5 shrink-0" />SMS is set up. Drivers sign in with a code sent by SMS.</p>
+            @else
+                <div class="mb-4 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                    <p class="flex items-center gap-2 font-semibold"><x-icon name="alert" class="size-5 shrink-0" />SMS is not set up yet</p>
+                    <p class="mt-1">Until it is, drivers sign in with <strong>Continue with Google</strong> and type their number (not checked by SMS). Check each driver's number when you approve them. SOS and approval texts are not sent.</p>
+                    @unless ($googleReady)<p class="mt-1 font-semibold">Google sign-in is not set up either (GOOGLE_CLIENT_ID in .env), so drivers cannot sign in yet.</p>@endunless
+                </div>
+            @endif
+            <form wire:submit="saveSms" class="space-y-4">
+                <x-admin.select label="Provider" name="smsProvider" wire:model.live="smsProvider">
+                    @foreach (\App\Services\Sms\SmsGateway::PROVIDERS as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach
+                </x-admin.select>
+                @if ($smsProvider !== 'log')
+                    <div>
+                        <x-admin.input label="API key" name="smsApiKey" type="password" autocomplete="new-password" wire:model="smsApiKey"
+                                       :placeholder="$smsKeySaved ? '•••••••• saved (type to replace)' : ($smsKeyFromEnv ? 'Using the key from .env (type to replace)' : 'Paste the key from your provider')"
+                                       :hint="$smsProvider === 'unisms' ? 'UniSMS: the Secret key (sk_…) from the UniSMS dashboard.' : 'Semaphore: the API key from semaphore.co > Account.'" />
+                        @if ($smsKeySaved)<button type="button" wire:click="removeSmsKey" wire:confirm="Remove the saved API key?" class="link mt-1 text-xs">Remove saved key</button>@endif
+                    </div>
+                    <x-admin.input label="Sender name" name="smsSender" wire:model="smsSender" maxlength="11"
+                                   :hint="$smsProvider === 'unisms' ? 'Your approved UniSMS sender ID. The free default sender reaches Globe and DITO only, not Smart/TNT.' : 'Empty = Semaphore\'s default sender. Use MABIGO once Semaphore approves it.'" />
+                @endif
+                <x-admin.button type="submit" wire:loading.attr="disabled" wire:target="saveSms">Save SMS settings</x-admin.button>
+            </form>
+            @if ($smsConfigured)
+                <form wire:submit="sendTestSms" class="mt-5 border-t border-line pt-4">
+                    <p class="text-sm font-medium">Send a test SMS</p>
+                    <div class="mt-1.5 flex gap-2">
+                        <input id="testPhone" type="tel" wire:model="testPhone" placeholder="09XX XXX XXXX" class="field flex-1">
+                        <x-admin.button type="submit" variant="ghost" wire:loading.attr="disabled" wire:target="sendTestSms">Send</x-admin.button>
+                    </div>
+                    @error('testPhone') <p class="mt-1.5 flex items-center gap-1.5 text-sm text-red-700" role="alert"><x-icon name="alert" class="size-4" />{{ $message }}</p> @enderror
+                </form>
+            @endif
+        </x-admin.card>
+
         <x-admin.card :title="$editKind ? ($editId ? 'Edit '.$editKind : 'Add '.$editKind) : 'Barangays and places'" icon="map-pin">
             @if ($editKind)
                 <form wire:submit="saveLocation" class="space-y-4">

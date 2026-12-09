@@ -18,6 +18,11 @@
     <string name="login_change_number">Gamita ang laing numero</string>
     <string name="login_error_phone">Palihug isulat ang saktong numero sa mobile, pananglitan 0917 123 4567.</string>
     <string name="login_lgu_note">Ang mga driver lang nga giaprobahan sa LGU ang maka-online. Ang bag-ong driver magparehistro diri ug maghulat sa aprobasyon.</string>
+    <string name="login_subtitle_google">Pag-log in gamit ang imong Google account, unya isulat ang imong numero sa mobile.</string>
+    <string name="login_google_enter_phone">Naka-sign in isip %1$s. Karon isulat ang imong numero sa mobile. Susihon kini sa LGU inig aprobar kanimo.</string>
+    <string name="login_continue">Padayon</string>
+    <string name="login_other_google">Gamita ang laing Google account</string>
+    <string name="login_unavailable">Dili pa magamit ang pag-log in sa driver. Palihug kontaka ang opisina sa LGU.</string>
     <string name="wizard_title">Pagparehistro sa driver</string>
     <string name="waiting_title">Naghulat sa aprobasyon</string>
     <string name="waiting_body">Susihon sa LGU ang lisensya ug dokumento sa matag driver. Makadawat ka og SMS ug notification inig ka-aprobahan. I-pull down aron ma-refresh.</string>

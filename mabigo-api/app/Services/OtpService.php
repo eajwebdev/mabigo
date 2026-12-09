@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\OtpPurpose;
 use App\Exceptions\ApiException;
 use App\Models\OtpCode;
+use App\Services\Sms\SmsGateway;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -59,7 +60,7 @@ class OtpService
         $result = ['expires_in' => self::TTL_MINUTES * 60];
 
         // Local development only: the code is echoed so the apps can be tested without SMS.
-        if (config('app.debug') && config('services.sms.driver') === 'log' && ! app()->isProduction()) {
+        if (config('app.debug') && SmsGateway::provider() === 'log' && ! app()->isProduction()) {
             $result['debug_code'] = $code;
         }
 

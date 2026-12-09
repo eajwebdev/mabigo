@@ -51,8 +51,8 @@ class DriverRideController extends Controller
             'active_ride_id' => $driver->on_ride ? $driver->activeRide()?->id : null,
             // Tells the app which tracking interval to use (Brief 3.3).
             'tracking' => $driver->on_ride
-                ? ['interval_seconds' => config('mabigo.tracking.trip_interval_seconds'), 'min_distance_m' => config('mabigo.tracking.trip_min_distance_m')]
-                : ['interval_seconds' => config('mabigo.tracking.idle_interval_seconds'), 'min_distance_m' => config('mabigo.tracking.idle_min_distance_m')],
+                ? ['interval_seconds' => Settings::int('tracking_trip_interval_seconds'), 'min_distance_m' => Settings::int('tracking_trip_min_distance_m')]
+                : ['interval_seconds' => Settings::int('tracking_idle_interval_seconds'), 'min_distance_m' => Settings::int('tracking_idle_min_distance_m')],
         ]);
     }
 

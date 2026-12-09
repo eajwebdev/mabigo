@@ -3,6 +3,7 @@
 use App\Exceptions\ApiExceptionRenderer;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureApprovedDriver;
+use App\Http\Middleware\EnsureAppVersion;
 use App\Http\Middleware\EnsureDriver;
 use App\Http\Middleware\EnsureGuestActive;
 use App\Http\Middleware\SetContentLength;
@@ -27,7 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'driver.approved' => EnsureApprovedDriver::class,
             'admin' => EnsureAdmin::class,
         ]);
-        $middleware->api(prepend: [SetContentLength::class]);
+        $middleware->api(prepend: [SetContentLength::class, EnsureAppVersion::class]);
         $middleware->redirectUsersTo(fn () => route('admin.dashboard'));
     })
     ->withExceptions(function (Exceptions $exceptions) {

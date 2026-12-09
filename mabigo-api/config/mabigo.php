@@ -47,6 +47,7 @@ return [
         'offer_timeout_seconds' => 20,
         'escalate_after_seconds' => 30,
         'radius_multiplier' => 2,
+        'max_search_radius_km' => 20,
         'ride_expire_minutes' => 3,
         'no_show_wait_minutes' => 5,
         'road_factor' => 1.4,       // straight line x 1.4 ~ road distance
@@ -56,6 +57,14 @@ return [
     | LGU hotline for SOS (TODO: get the number from the LGU).
     */
     'lgu_hotline' => env('MABIGO_LGU_HOTLINE', 'TODO'),
+
+    'emergency_number' => '911',
+
+    /*
+    | Oldest Android the website promises. The apps install on 6.0+, but a free Let's Encrypt
+    | certificate (shared hosting) is only trusted from Android 8: set MABIGO_MIN_ANDROID=8.0 there.
+    */
+    'min_android' => env('MABIGO_MIN_ANDROID', '6.0'),
 
     /*
     | Data Privacy (RA 10173): shown on the privacy page. The "draft" notice
@@ -98,7 +107,7 @@ return [
     | Driver license expiry warnings and auto-suspend (Brief 3.2).
     */
     'license' => [
-        'warn_days_before' => [30, 7],
+        'warn_days_before' => '30,7',   // comma-separated days before expiry
     ],
 
     /*
@@ -133,5 +142,11 @@ return [
         'email' => env('ADMIN_EMAIL'),
         'password' => env('ADMIN_PASSWORD'),
     ],
+
+    /*
+    | Shared hosting (no Supervisor): let the cron-run scheduler keep one queue
+    | worker alive (restarted every minute). Leave false on a VPS with Supervisor.
+    */
+    'queue_via_scheduler' => (bool) env('MABIGO_QUEUE_VIA_SCHEDULER', false),
 
 ];

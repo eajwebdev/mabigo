@@ -70,6 +70,8 @@ data class RideUiState(
     val nowMillis: Long = 0,
     /** Socket connected + subscribed. False = polling GET /rides/{id} every 5 s. */
     val isLive: Boolean = false,
+    /** No socket server configured: polling is the normal mode, so the chip shows Live while polls succeed. */
+    val pollingOnly: Boolean = false,
     val isOnline: Boolean = true,
     val gpsEnabled: Boolean = true,
     val loadError: UiText? = null,
@@ -99,7 +101,7 @@ data class RideUiState(
 
     /** Chip: "Live", "Reconnecting…" or "Offline: last updated 40 s ago". */
     val connection: ConnectionStatus
-        get() = ConnectionStatus.of(isLive, isOnline, lastContactMillis?.let { ((nowMillis - it) / 1000).coerceAtLeast(0) })
+        get() = ConnectionStatus.of(isLive, isOnline, lastContactMillis?.let { ((nowMillis - it) / 1000).coerceAtLeast(0) }, pollingOnly)
 
     /** Where the driver is heading now: pickup until arrived, drop-off on the trip. */
     val etaTarget: GeoPoint?
@@ -157,7 +159,7 @@ object RideReducer {
                 }
             }
         }
-        is RideUpdate.Live -> state.copy(isLive = update.isLive)
+        is RideUpdate.Live -> state.copy(isLive = update.isLive, pollingOnly = update.pollingOnly)
         is RideUpdate.FetchFailed -> if (state.ride == null) state.copy(loadError = update.error.toUiTextSafe()) else state
     }
 

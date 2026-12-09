@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\SosStatus;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Driver;
+use App\Models\SosAlert;
 use App\Services\DriverHistoryService;
 use App\Support\DriverLiveState;
 use Illuminate\Http\JsonResponse;
@@ -25,6 +27,30 @@ class MapDataController extends Controller
             ->values();
 
         return response()->json(['drivers' => $drivers, 'at' => now()->toIso8601String()]);
+    }
+
+    /**
+     * GET /admin/data/sos/open: open SOS alerts, newest first. The SOS alarm polls this when the
+     * socket is not connected (e.g. shared hosting without Reverb), so an alert still rings.
+     */
+    public function openSos(): JsonResponse
+    {
+        $alerts = SosAlert::query()
+            ->where('status', SosStatus::Open)
+            ->with(['ride', 'guest', 'driver'])
+            ->latest('id')
+            ->limit(20)
+            ->get()
+            ->map(fn (SosAlert $a) => [
+                'sos_id' => $a->id,
+                'raised_by' => $a->raised_by->value,
+                'name' => $a->raised_by->value === 'driver' ? $a->driver?->displayName() : $a->guest?->name,
+                'ride_code' => $a->ride?->code,
+                'at' => $a->created_at?->toIso8601String(),
+            ])
+            ->values();
+
+        return response()->json(['alerts' => $alerts]);
     }
 
     /** GET /admin/data/live/drivers/{driver}: side panel HTML. */

@@ -34,6 +34,41 @@ it('saves settings and records the change', function () {
         ->and(AuditLog::query()->where('action', 'settings.updated')->sole()->changes)->toHaveKeys(['max_passengers_pedicab', 'require_lgu_permit']);
 });
 
+it('lets admins change tracking, service area, anti-abuse and license rules', function () {
+    Livewire::test(SettingsPage::class)
+        ->set('values.tracking_trip_interval_seconds', 6)
+        ->set('values.road_factor', 1.3)
+        ->set('values.service_area_north', 9.9)
+        ->set('values.guest_no_show_threshold', 2)
+        ->set('values.license_warn_days', '7, 30 ,14')
+        ->set('values.emergency_number', '117')
+        ->call('saveSettings')
+        ->assertHasNoErrors();
+
+    expect(Settings::tracking()['trip_interval_seconds'])->toBe(6)
+        ->and(Settings::float('road_factor'))->toBe(1.3)
+        ->and(Settings::serviceArea()['north'])->toBe(9.9)
+        ->and(Settings::int('guest_no_show_threshold'))->toBe(2)
+        ->and(Settings::intList('license_warn_days'))->toBe([30, 14, 7]);
+
+    // The apps read the new values from GET /config without an update.
+    $this->getJson('/api/v1/config')
+        ->assertJsonPath('tracking.trip_interval_seconds', 6)
+        ->assertJsonPath('service_area.north', 9.9)
+        ->assertJsonPath('emergency_number', '117');
+});
+
+it('rejects settings that would break the apps', function () {
+    Livewire::test(SettingsPage::class)
+        ->set('values.service_area_north', 9.0)   // below the south edge (9.60)
+        ->set('values.road_factor', 5)
+        ->set('values.tracking_trip_interval_seconds', 0)
+        ->set('values.license_warn_days', 'thirty')
+        ->set('values.emergency_number', '')
+        ->call('saveSettings')
+        ->assertHasErrors(['values.service_area_north', 'values.road_factor', 'values.tracking_trip_interval_seconds', 'values.license_warn_days', 'values.emergency_number']);
+});
+
 it('adds a barangay and a place with a map pin', function () {
     Livewire::test(SettingsPage::class)
         ->call('editBarangay')->set('editName', 'Test Barangay')->set('lat', 9.75)->set('lng', 122.95)->call('saveLocation')->assertHasNoErrors();

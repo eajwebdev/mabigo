@@ -19,6 +19,14 @@ class ConnectionStatusTest {
     }
 
     @Test
+    fun `polling-only servers show live while polls succeed`() {
+        assertEquals(ConnectionStatus.Live, ConnectionStatus.of(false, true, 4, pollingOnly = true))
+        assertEquals(ConnectionStatus.Reconnecting, ConnectionStatus.of(false, true, null, pollingOnly = true))
+        assertEquals(ConnectionStatus.Offline(30), ConnectionStatus.of(false, true, 30, pollingOnly = true))
+        assertEquals(ConnectionStatus.Offline(4), ConnectionStatus.of(false, false, 4, pollingOnly = true))
+    }
+
+    @Test
     fun `offline without internet or when nothing arrived for 30 s`() {
         assertEquals(ConnectionStatus.Offline(40), ConnectionStatus.of(false, false, 40))
         assertEquals(ConnectionStatus.Offline(5), ConnectionStatus.of(true, false, 5))

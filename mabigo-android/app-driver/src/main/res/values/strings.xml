@@ -18,6 +18,11 @@
     <string name="login_change_number">Use another number</string>
     <string name="login_error_phone">Please enter a valid mobile number, e.g. 0917 123 4567.</string>
     <string name="login_lgu_note">Only LGU-approved drivers can go online. New drivers register here and wait for approval.</string>
+    <string name="login_subtitle_google">Log in with your Google account, then enter your mobile number.</string>
+    <string name="login_google_enter_phone">Signed in as %1$s. Now enter your mobile number. The LGU will check it when approving you.</string>
+    <string name="login_continue">Continue</string>
+    <string name="login_other_google">Use another Google account</string>
+    <string name="login_unavailable">Driver sign-in is not available yet. Please contact the LGU office.</string>
 
     <!-- Registration wizard -->
     <string name="wizard_title">Driver registration</string>

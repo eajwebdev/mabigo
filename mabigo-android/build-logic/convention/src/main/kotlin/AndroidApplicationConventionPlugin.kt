@@ -6,6 +6,7 @@ import org.gradle.kotlin.dsl.dependencies
 import ph.mabinay.mabigo.buildlogic.JAVA_VERSION
 import ph.mabinay.mabigo.buildlogic.configureKotlinCompiler
 import ph.mabinay.mabigo.buildlogic.configureMabiGoLint
+import ph.mabinay.mabigo.buildlogic.configureReleaseInfo
 import ph.mabinay.mabigo.buildlogic.configureUnitTests
 import ph.mabinay.mabigo.buildlogic.intVersion
 import ph.mabinay.mabigo.buildlogic.lib
@@ -96,6 +97,8 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
         }
         configureKotlinCompiler()
         configureUnitTests()
+        // assets/mabigo-release.json: read by the server on upload (Admin > App Updates).
+        configureReleaseInfo()
 
         dependencies {
             add("coreLibraryDesugaring", libs.lib("desugar-jdk-libs"))

@@ -6,14 +6,17 @@ use App\Support\AppDownloads;
 use App\Support\Settings;
 use Illuminate\Support\Facades\Storage;
 
-/** A minimal APK look-alike: manifest + code in a zip, plus the signature marker. */
-function fakeApk(string $package, string $dex = 'https://api.mabigo.test/api/v1/', string $signature = 'APK Sig Block 42', bool $utf16 = true): string
+/** A minimal APK look-alike: manifest + code + the build's version info in a zip, plus the signature marker. */
+function fakeApk(string $package, string $dex = 'https://api.mabigo.test/api/v1/', string $signature = 'APK Sig Block 42', bool $utf16 = true, int $code = 1, string $name = '1.0.0', bool $info = true): string
 {
     $path = tempnam(sys_get_temp_dir(), 'apk');
     $zip = new ZipArchive;
     $zip->open($path, ZipArchive::OVERWRITE);
     $zip->addFromString('AndroidManifest.xml', 'x'.($utf16 ? mb_convert_encoding($package, 'UTF-16LE', 'UTF-8') : $package));
     $zip->addFromString('classes.dex', $dex);
+    if ($info) {
+        $zip->addFromString(AppDownloads::RELEASE_INFO, json_encode(['application_id' => $package, 'version_code' => $code, 'version_name' => $name]));
+    }
     $zip->setArchiveComment($signature);
     $zip->close();
 
@@ -66,6 +69,7 @@ it('refuses APKs that would not work on a resident phone', function (string $app
     'driver app as passenger' => ['passenger', fn () => fakeApk('ph.mabinay.mabigo.driver')],
     'passenger app as driver' => ['driver', fn () => fakeApk('ph.mabinay.mabigo', utf16: false)],
     'another app' => ['passenger', fn () => fakeApk('com.example.other')],
+    'built without version info' => ['passenger', fn () => fakeApk('ph.mabinay.mabigo', info: false)],
     'not an apk' => ['passenger', fn () => tap(tempnam(sys_get_temp_dir(), 'x'), fn ($p) => file_put_contents($p, 'hello'))],
 ]);
 

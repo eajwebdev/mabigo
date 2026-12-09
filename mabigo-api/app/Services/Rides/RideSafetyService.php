@@ -40,7 +40,7 @@ class RideSafetyService
      */
     public function markNoShow(Ride $ride, Driver $driver, ?string $details = null): Ride
     {
-        $wait = (int) config('mabigo.dispatch.no_show_wait_minutes', 5);
+        $wait = Settings::int('no_show_wait_minutes');
 
         if ($ride->status !== RideStatus::Arrived || $ride->arrived_at === null || $ride->arrived_at->gt(now()->subMinutes($wait))) {
             throw new ApiException("You can mark a no-show {$wait} minutes after you arrived.", 'NO_SHOW_TOO_EARLY', 422);
@@ -58,9 +58,9 @@ class RideSafetyService
     {
         $guest->increment('no_show_count');
 
-        $window = (int) config('mabigo.guest.no_show_window_days', 30);
-        $threshold = (int) config('mabigo.guest.no_show_threshold', 3);
-        $days = (int) config('mabigo.guest.no_show_block_days', 7);
+        $window = Settings::int('guest_no_show_window_days');
+        $threshold = Settings::int('guest_no_show_threshold');
+        $days = Settings::int('guest_no_show_block_days');
 
         $recent = Ride::query()
             ->whereIn('guest_id', Guest::query()->where('phone', $guest->phone)->orWhere('id', $guest->id)->select('id'))

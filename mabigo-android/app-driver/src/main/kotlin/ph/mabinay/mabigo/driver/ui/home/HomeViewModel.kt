@@ -26,6 +26,7 @@ import ph.mabinay.mabigo.core.location.LocationPermissionStatus
 import ph.mabinay.mabigo.core.network.ApiResult
 import ph.mabinay.mabigo.core.network.NetworkMonitor
 import ph.mabinay.mabigo.core.realtime.RealtimeClient
+import ph.mabinay.mabigo.core.realtime.RealtimeConnectionState
 import ph.mabinay.mabigo.core.ui.ConnectionStatus
 import ph.mabinay.mabigo.core.ui.UiText
 import ph.mabinay.mabigo.core.ui.toUiText
@@ -59,12 +60,14 @@ data class HomeUiState(
     val showBackgroundLocationCard: Boolean = false,
     /** Socket connected (offers arrive instantly); else they are polled every 5 s. */
     val socketLive: Boolean = false,
+    /** No socket server configured: offers are always polled, and that is the normal mode. */
+    val pollingOnly: Boolean = false,
     /** Last successful call to the API while online (location batch, heartbeat, offer poll). */
     val lastContactAtMillis: Long? = null,
     val nowMillis: Long = 0,
 ) {
     val connection: ConnectionStatus
-        get() = ConnectionStatus.of(socketLive, isOnline, lastContactAtMillis?.let { ((nowMillis - it) / 1000).coerceAtLeast(0) })
+        get() = ConnectionStatus.of(socketLive, isOnline, lastContactAtMillis?.let { ((nowMillis - it) / 1000).coerceAtLeast(0) }, pollingOnly)
 }
 
 sealed interface HomeEvent {
@@ -100,7 +103,7 @@ class HomeViewModel @Inject constructor(
     init {
         viewModelScope.launch { networkMonitor.isOnline.collect { on -> _uiState.update { it.copy(isOnline = on) } } }
         viewModelScope.launch { device.gpsEnabled.collect { on -> _uiState.update { it.copy(gpsEnabled = on) } } }
-        viewModelScope.launch { realtime.connectionState.collect { s -> _uiState.update { it.copy(socketLive = s.isConnected) } } }
+        viewModelScope.launch { realtime.connectionState.collect { s -> _uiState.update { it.copy(socketLive = s.isConnected, pollingOnly = s is RealtimeConnectionState.Unavailable) } } }
         // 1 s ticker for "Offline: last updated N s ago" while online.
         viewModelScope.launch {
             tracking.state.map { it.running }.distinctUntilChanged().collectLatest { running ->

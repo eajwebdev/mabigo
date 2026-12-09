@@ -11,8 +11,17 @@ it('round-trips through the MySQL internal format (lng stored first)', function 
         ->and(Point::fromMysqlBinary($bin)->toArray())->toBe(['lat' => 9.75, 'lng' => 123.0]);
 });
 
-it('writes WKT in latitude-longitude order for SRID 4326', function () {
+afterEach(fn () => Point::setWktLatFirst(null));
+
+it('writes WKT in latitude-longitude order for SRID 4326 on MySQL 8', function () {
+    Point::setWktLatFirst(true);
     expect(Point::make(9.75, 123.0)->toWkt())->toBe('POINT(9.7500000 123.0000000)');
+});
+
+it('writes WKT in longitude-latitude order on MariaDB (shared hosting)', function () {
+    Point::setWktLatFirst(false);
+    expect(Point::make(9.75, 123.0)->toWkt())->toBe('POINT(123.0000000 9.7500000)')
+        ->and(BoundingBox::around(Point::make(9.734, 122.926), 3)->toWkt())->toStartWith('POLYGON((122.8986570 9.7070507');
 });
 
 it('rejects invalid coordinates', function () {
@@ -29,6 +38,7 @@ it('rounds positions to about 100 m for privacy', function () {
 });
 
 it('builds a bounding box that contains the circle', function () {
+    Point::setWktLatFirst(true);
     $c = Point::make(9.734, 122.926);
     $box = BoundingBox::around($c, 3);
 

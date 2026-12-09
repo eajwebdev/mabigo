@@ -31,10 +31,10 @@ final class BoundingBox
             && $p->lng >= $this->west && $p->lng <= $this->east;
     }
 
-    /** Polygon WKT in SRID 4326 axis order (lat lng). */
+    /** Polygon WKT for ST_GeomFromText(?, 4326), in the database server's axis order. */
     public function toWkt(): string
     {
-        $f = fn (float $lat, float $lng) => sprintf('%.7F %.7F', $lat, $lng);
+        $f = fn (float $lat, float $lng) => Point::wktPair($lat, $lng);
 
         return 'POLYGON(('.implode(', ', [
             $f($this->south, $this->west),

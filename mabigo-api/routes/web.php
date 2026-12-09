@@ -47,12 +47,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/reports', Admin\ReportsAndBlocks::class)->name('reports');
         Route::get('/fares', Admin\FareMatrixPage::class)->name('fares');
         Route::get('/settings', Admin\SettingsPage::class)->name('settings');
+        Route::get('/app-updates', Admin\AppUpdates::class)->name('app-updates');
         Route::get('/admins', Admin\Admins::class)->middleware('admin:super')->name('admins');
         Route::view('/about', 'admin.about')->name('about');
 
         // JSON for the map pages (session-authenticated)
         Route::get('/data/live/drivers', [MapDataController::class, 'liveDrivers'])->name('data.live');
         Route::get('/data/live/drivers/{driver}', [MapDataController::class, 'liveDriver'])->name('data.live.driver');
+        Route::get('/data/sos/open', [MapDataController::class, 'openSos'])->name('data.sos');
         Route::get('/history/export', [MapDataController::class, 'exportHistory'])->name('history.export');
 
         // Private driver documents: admin session + short-lived signed URL.

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Services\Sms\SmsGateway;
 use App\Support\AppDownloads;
 use App\Support\Heartbeat;
 use App\Support\LguSetup;
@@ -86,7 +87,8 @@ class Preflight extends Command
                 ['Storage writable', fn () => Storage::disk(config('mabigo.documents_disk'))->put('.preflight', 'ok') && Storage::disk(config('mabigo.documents_disk'))->delete('.preflight'), 'fix owner/permissions of storage/', true],
             ],
             'Messages and maps' => [
-                ['SMS gateway', fn () => config('services.sms.driver') !== 'log' && $real(config('services.sms.api_key')), 'set SMS_DRIVER=semaphore and SMS_API_KEY (drivers cannot register without OTP)', true],
+                ['SMS gateway', fn () => SmsGateway::isConfigured(), 'Admin > Settings > SMS: choose Semaphore or UniSMS and enter the API key (until then drivers sign in with Google only)', true],
+                ['Driver sign-in possible', fn () => SmsGateway::isConfigured() || filled(config('services.google.client_id')), 'set up SMS in Admin > Settings, or GOOGLE_CLIENT_ID in .env: without either, drivers cannot sign in', true],
                 ['Push notifications (FCM)', fn () => $this->firebaseReady(), 'put the Firebase service-account JSON at FIREBASE_CREDENTIALS', true],
                 ['Google Maps in admin', fn () => $real(config('services.google_maps.js_key')), 'set GOOGLE_MAPS_JS_KEY (restricted to the admin domain)', false],
             ],

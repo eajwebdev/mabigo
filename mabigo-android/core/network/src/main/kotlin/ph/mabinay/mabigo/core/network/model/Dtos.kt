@@ -3,6 +3,8 @@ package ph.mabinay.mabigo.core.network.model
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import ph.mabinay.mabigo.core.model.AppConfig
+import ph.mabinay.mabigo.core.model.AppUpdateInfo
+import ph.mabinay.mabigo.core.model.AppVariant
 import ph.mabinay.mabigo.core.model.Barangay
 import ph.mabinay.mabigo.core.model.GeoPoint
 import ph.mabinay.mabigo.core.model.Place
@@ -84,6 +86,8 @@ data class ConfigDto(
     @SerialName("terms_url") val termsUrl: String? = null,
     @SerialName("eaj_facebook_url") val eajFacebookUrl: String? = null,
     @SerialName("google_client_id") val googleClientId: String? = null,
+    @SerialName("sms_ready") val smsReady: Boolean = true,
+    @SerialName("app_versions") val appVersions: Map<String, AppVersionDto?> = emptyMap(),
 ) {
     fun toModel(): AppConfig {
         val defaults = AppConfig()
@@ -98,10 +102,23 @@ data class ConfigDto(
             emergencyNumber = emergencyNumber ?: defaults.emergencyNumber,
             privacyUrl = privacyUrl,
             googleClientId = googleClientId?.takeIf { it.isNotBlank() },
+            smsReady = smsReady,
+            appUpdates = AppVariant.entries.mapNotNull { app -> appVersions[app.wireName]?.toModel()?.let { app to it } }.toMap(),
             termsUrl = termsUrl,
             serviceArea = serviceArea?.let { ServiceArea(it.south, it.west, it.north, it.east) },
         )
     }
+}
+
+@Serializable
+data class AppVersionDto(
+    @SerialName("latest_version_code") val latestVersionCode: Int,
+    @SerialName("latest_version_name") val latestVersionName: String,
+    @SerialName("min_version_code") val minVersionCode: Int = 0,
+    @SerialName("download_url") val downloadUrl: String,
+    val notes: String? = null,
+) {
+    fun toModel() = AppUpdateInfo(latestVersionCode, latestVersionName, minVersionCode, downloadUrl, notes?.takeIf { it.isNotBlank() })
 }
 
 @Serializable

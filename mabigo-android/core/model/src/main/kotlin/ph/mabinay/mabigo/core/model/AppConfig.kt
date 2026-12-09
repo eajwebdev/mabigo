@@ -13,6 +13,10 @@ data class AppConfig(
     val serviceArea: ServiceArea? = null,
     /** OAuth client id for "Continue with Google"; null = not offered. */
     val googleClientId: String? = null,
+    /** False = the LGU has not set up SMS yet: drivers sign in with Google and type their number. */
+    val smsReady: Boolean = true,
+    /** Newest APK per app (empty until one is published). */
+    val appUpdates: Map<AppVariant, AppUpdateInfo> = emptyMap(),
 ) {
     fun maxPassengersFor(type: VehicleType): Int = (maxPassengers[type] ?: 1).coerceAtLeast(1)
 }

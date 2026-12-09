@@ -6,6 +6,7 @@ use App\Enums\DriverStatus;
 use App\Models\Driver;
 use App\Services\DriverStatusService;
 use App\Services\Notify;
+use App\Support\Settings;
 use Illuminate\Console\Command;
 
 /**
@@ -21,7 +22,7 @@ class CheckLicenses extends Command
     public function handle(DriverStatusService $statuses): int
     {
         $warned = 0;
-        foreach (config('mabigo.license.warn_days_before', [30, 7]) as $days) {
+        foreach (Settings::intList('license_warn_days') as $days) {
             $date = today()->addDays($days)->toDateString();
 
             Driver::query()->with('user')

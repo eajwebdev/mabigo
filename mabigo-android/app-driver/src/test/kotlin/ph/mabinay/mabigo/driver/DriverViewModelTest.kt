@@ -272,4 +272,23 @@ class LoginGoogleTest {
         assertEquals("id-token", account.verifiedWithGoogle)
         assertTrue(vm.uiState.value.destination != null)
     }
+
+    @Test
+    fun `without SMS a new driver signs in with Google and the typed number`() = runTest {
+        val account = FakeAccount(driver(DriverStatus.Draft))
+        account.googleResult = ApiResult.Success(DriverGoogleResponse(linked = false, phoneRequired = true, email = "pedro@gmail.com"))
+        val vm = LoginViewModel(account, NoLookups(), FakeNetwork())
+        vm.onGoogleResult(GoogleSignInResult.Token("id-token"))
+        assertTrue(vm.uiState.value.googleNeedsPhone)
+        assertNull(vm.uiState.value.destination)
+
+        vm.continueWithGooglePhone() // no number yet
+        assertTrue(vm.uiState.value.phoneError != null)
+
+        account.googleResult = ApiResult.Success(DriverGoogleResponse(linked = true, token = "t", driver = account.me))
+        vm.onPhoneChange("09171234567")
+        vm.continueWithGooglePhone()
+        assertEquals("09171234567", account.googlePhone?.filter(Char::isDigit))
+        assertTrue(vm.uiState.value.destination != null)
+    }
 }

@@ -28,6 +28,7 @@ import ph.mabinay.mabigo.core.network.model.RideStatusChangedPayload
 import ph.mabinay.mabigo.core.network.safeApiCall
 import ph.mabinay.mabigo.core.realtime.RealtimeChannels
 import ph.mabinay.mabigo.core.realtime.RealtimeClient
+import ph.mabinay.mabigo.core.realtime.RealtimeConnectionState
 import ph.mabinay.mabigo.core.realtime.RealtimeEvent
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
@@ -44,8 +45,11 @@ sealed interface RideUpdate {
     /** `DriverLocationUpdated` on `private-ride.{id}`. */
     data class DriverMoved(val location: DriverLocationPayload) : RideUpdate
 
-    /** `true` = socket connected and channel subscribed; `false` = polling every few seconds. */
-    data class Live(val isLive: Boolean) : RideUpdate
+    /**
+     * `true` = socket connected and channel subscribed; `false` = polling every few seconds.
+     * [pollingOnly] = no socket server is configured, so polling is the normal mode (not a fault).
+     */
+    data class Live(val isLive: Boolean, val pollingOnly: Boolean = false) : RideUpdate
 
     data class FetchFailed(val error: ApiError) : RideUpdate
 }
@@ -142,11 +146,13 @@ class DefaultRideTracker(
         launch { realtime.connectionState.collect { if (!it.isConnected) subscribed.value = false } }
 
         launch {
-            combine(realtime.connectionState, subscribed) { state, sub -> state.isConnected && sub }
+            combine(realtime.connectionState, subscribed) { state, sub ->
+                (state.isConnected && sub) to (state is RealtimeConnectionState.Unavailable)
+            }
                 .distinctUntilChanged()
-                .collect { isLive ->
+                .collect { (isLive, pollingOnly) ->
                     live.value = isLive
-                    send(RideUpdate.Live(isLive))
+                    send(RideUpdate.Live(isLive, pollingOnly))
                 }
         }
 

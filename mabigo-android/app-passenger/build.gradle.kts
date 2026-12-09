@@ -16,8 +16,8 @@ android {
 
     defaultConfig {
         applicationId = "ph.mabinay.mabigo"
-        versionCode = 2
-        versionName = "0.7.0"
+        versionCode = 4
+        versionName = "0.9.1"
     }
 }
 

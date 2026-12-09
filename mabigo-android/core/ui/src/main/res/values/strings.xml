@@ -49,4 +49,14 @@
     <string name="google_signed_in">Signed in as %1$s.</string>
     <string name="google_add_phone">Signed in as %1$s. Add your mobile number so your driver can call you.</string>
     <string name="google_verify_phone">Signed in as %1$s. Verify your mobile number once by SMS, then you can log in with Google.</string>
+    <!-- App updates (Admin > App Updates) -->
+    <string name="update_required_title">Update required</string>
+    <string name="update_required_body_version">A new version of MabiGo (%1$s) is out. Please update to keep using the app.</string>
+    <string name="update_required_body">A new version of MabiGo is out. Please update to keep using the app.</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_available_body">MabiGo %1$s is out. Update now for the newest fixes.</string>
+    <string name="update_whats_new">What\'s new: %1$s</string>
+    <string name="update_download">Download update</string>
+    <string name="update_later">Later</string>
+    <string name="update_steps">1. Tap Download update and wait for the file.\n2. Open it from the notification or the Downloads folder.\n3. Tap Update. Your trips and settings stay.\nIf Android says \"App not installed\", uninstall the old app first, then install again.</string>
 </resources>

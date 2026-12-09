@@ -108,12 +108,18 @@ data class OtpVerifyRequest(
 data class DriverGoogleRequest(
     @SerialName("google_id_token") val googleIdToken: String,
     @SerialName("device_name") val deviceName: String,
+    /** Only when SMS is not set up: the number typed by the new driver. */
+    val phone: String? = null,
 )
 
-/** [linked] false = no driver uses this Google account yet: the phone must be verified by SMS first. */
+/**
+ * [linked] false = no driver uses this Google account yet: the phone must be verified by SMS first,
+ * or, when [phoneRequired] (no SMS set up), sent again with the typed phone number.
+ */
 @Serializable
 data class DriverGoogleResponse(
     val linked: Boolean,
+    @SerialName("phone_required") val phoneRequired: Boolean = false,
     val name: String? = null,
     val email: String? = null,
     val token: String? = null,

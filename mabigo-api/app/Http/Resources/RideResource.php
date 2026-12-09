@@ -6,6 +6,7 @@ use App\Models\Guest;
 use App\Models\Ride;
 use App\Services\Rides\EtaCalculator;
 use App\Support\PhoneNumber;
+use App\Support\Settings;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -66,7 +67,7 @@ class RideResource extends JsonResource
             'started_at' => $this->started_at?->toIso8601String(),
             'completed_at' => $this->completed_at?->toIso8601String(),
             'cancelled_at' => $this->cancelled_at?->toIso8601String(),
-            'no_show_allowed_at' => $this->arrived_at?->copy()->addMinutes((int) config('mabigo.dispatch.no_show_wait_minutes', 5))->toIso8601String(),
+            'no_show_allowed_at' => $this->arrived_at?->copy()->addMinutes(Settings::int('no_show_wait_minutes'))->toIso8601String(),
         ];
     }
 }

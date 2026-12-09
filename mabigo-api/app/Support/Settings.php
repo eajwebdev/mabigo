@@ -4,7 +4,9 @@ namespace App\Support;
 
 use App\Enums\VehicleType;
 use App\Models\Setting;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use InvalidArgumentException;
 
 /**
@@ -40,6 +42,33 @@ class Settings
         'dpo_contact' => ['mabigo.dpo_contact', 'string'],
         'legal_approved' => ['mabigo.legal_approved', 'bool'],
         'eaj_facebook_url' => ['mabigo.eaj_facebook_url', 'string'],
+        'emergency_number' => ['mabigo.emergency_number', 'string'],
+        // Booking
+        'radius_multiplier' => ['mabigo.dispatch.radius_multiplier', 'float'],
+        'max_search_radius_km' => ['mabigo.dispatch.max_search_radius_km', 'float'],
+        'no_show_wait_minutes' => ['mabigo.dispatch.no_show_wait_minutes', 'int'],
+        'road_factor' => ['mabigo.dispatch.road_factor', 'float'],
+        // Driver tracking (sent to the driver app)
+        'tracking_idle_interval_seconds' => ['mabigo.tracking.idle_interval_seconds', 'int'],
+        'tracking_idle_min_distance_m' => ['mabigo.tracking.idle_min_distance_m', 'int'],
+        'tracking_trip_interval_seconds' => ['mabigo.tracking.trip_interval_seconds', 'int'],
+        'tracking_trip_min_distance_m' => ['mabigo.tracking.trip_min_distance_m', 'int'],
+        // Passenger anti-abuse
+        'guest_booking_attempts' => ['mabigo.guest.booking_attempts', 'int'],
+        'guest_booking_attempts_window_minutes' => ['mabigo.guest.booking_attempts_window_minutes', 'int'],
+        'guest_no_show_threshold' => ['mabigo.guest.no_show_threshold', 'int'],
+        'guest_no_show_window_days' => ['mabigo.guest.no_show_window_days', 'int'],
+        'guest_no_show_block_days' => ['mabigo.guest.no_show_block_days', 'int'],
+        // Drivers
+        'license_warn_days' => ['mabigo.license.warn_days_before', 'string'],
+        // SMS provider (the API key is stored encrypted with setSecret(), not here)
+        'sms_provider' => ['services.sms.driver', 'string'],
+        'sms_sender_name' => ['services.sms.sender_name', 'string'],
+        // Service area (bounding box)
+        'service_area_south' => ['mabigo.service_area.south', 'float'],
+        'service_area_west' => ['mabigo.service_area.west', 'float'],
+        'service_area_north' => ['mabigo.service_area.north', 'float'],
+        'service_area_east' => ['mabigo.service_area.east', 'float'],
     ];
 
     public static function get(string $key): mixed
@@ -90,10 +119,84 @@ class Settings
         self::flush();
     }
 
+    /**
+     * A secret (API key) saved encrypted by an admin; $fallback (from .env) when none is saved.
+     * Secrets are not in DEFINITIONS, so the seeder never copies them into the database.
+     */
+    public static function secret(string $key, string $fallback = ''): string
+    {
+        $stored = self::overrides()[$key] ?? '';
+
+        if ($stored === '') {
+            return $fallback;
+        }
+
+        try {
+            return Crypt::decryptString($stored);
+        } catch (DecryptException) {
+            return $fallback; // APP_KEY changed: ask the admin to enter the key again
+        }
+    }
+
+    public static function hasSecret(string $key): bool
+    {
+        return (self::overrides()[$key] ?? '') !== '';
+    }
+
+    /** Save (encrypted) or, with null/'', remove an admin-entered secret. */
+    public static function setSecret(string $key, ?string $value, ?int $userId = null): void
+    {
+        $value = trim((string) $value);
+
+        if ($value === '') {
+            Setting::query()->where('key', $key)->delete();
+        } else {
+            Setting::query()->updateOrCreate(['key' => $key], [
+                'value' => Crypt::encryptString($value),
+                'updated_by' => $userId,
+                'updated_at' => now(),
+            ]);
+        }
+
+        self::flush();
+    }
+
     /** Max passengers allowed for a vehicle type. */
     public static function maxPassengers(VehicleType $type): int
     {
         return self::int('max_passengers_'.$type->value);
+    }
+
+    /** @return array{south: float, west: float, north: float, east: float} */
+    public static function serviceArea(): array
+    {
+        return [
+            'south' => self::float('service_area_south'),
+            'west' => self::float('service_area_west'),
+            'north' => self::float('service_area_north'),
+            'east' => self::float('service_area_east'),
+        ];
+    }
+
+    /** @return array{idle_interval_seconds: int, idle_min_distance_m: int, trip_interval_seconds: int, trip_min_distance_m: int} */
+    public static function tracking(): array
+    {
+        return [
+            'idle_interval_seconds' => self::int('tracking_idle_interval_seconds'),
+            'idle_min_distance_m' => self::int('tracking_idle_min_distance_m'),
+            'trip_interval_seconds' => self::int('tracking_trip_interval_seconds'),
+            'trip_min_distance_m' => self::int('tracking_trip_min_distance_m'),
+        ];
+    }
+
+    /** "30, 7" => [30, 7] (positive whole numbers, duplicates removed, largest first). */
+    public static function intList(string $key): array
+    {
+        $days = array_map('intval', preg_split('/\s*,\s*/', trim(self::string($key)), -1, PREG_SPLIT_NO_EMPTY) ?: []);
+        $days = array_values(array_unique(array_filter($days, fn (int $d) => $d > 0)));
+        rsort($days);
+
+        return $days;
     }
 
     /** @return array<string, mixed> all settings with their effective values */

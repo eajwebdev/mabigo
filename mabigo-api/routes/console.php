@@ -21,6 +21,13 @@ Schedule::command('mabigo:dispatch-tick')->everyFiveSeconds()->withoutOverlappin
 // Prompt 05: drivers silent for 3 minutes go offline.
 Schedule::command('mabigo:stale-drivers')->everyMinute()->withoutOverlapping();
 
+// Shared hosting without Supervisor: one worker per minute, started by the scheduler. Jobs wait
+// at most a few seconds (--sleep=2). Never on a VPS: Supervisor already runs the workers there.
+if (config('mabigo.queue_via_scheduler')) {
+    Schedule::command('queue:work --max-time=55 --sleep=2 --tries=3')
+        ->name('mabigo-queue-worker')->everyMinute()->withoutOverlapping(2)->runInBackground();
+}
+
 // Brief 3.3: retention 30 days (idle tracking) / 90 days (trip breadcrumbs).
 Schedule::command('mabigo:prune-locations')->dailyAt('02:30')->withoutOverlapping();
 

@@ -1,7 +1,7 @@
 // Small admin widgets: SOS alarm, static maps (ride route, SOS location, mini dashboard map), pin picker.
 
 import { createMap, markerSvg, pinSvg, STATE_COLORS } from './map';
-import { adminChannel } from './realtime';
+import { adminChannel, connectionState } from './realtime';
 
 // ---------- SOS alarm (any admin page)
 let audioCtx = null;
@@ -26,22 +26,52 @@ function beep() {
     }
 }
 
+// Alerts already shown in this browser tab session, so a page change never rings twice.
+const SEEN_KEY = 'mabigo.sos.seen';
+const seenSos = new Set(JSON.parse(sessionStorage.getItem(SEEN_KEY) || '[]'));
+
+function raiseSos(e) {
+    // Looked up each time: Livewire navigation can swap the layout element.
+    const banner = document.getElementById('sos-alarm');
+    if (!banner) return;
+    if (e.sos_id != null) {
+        if (seenSos.has(e.sos_id)) return;
+        seenSos.add(e.sos_id);
+        sessionStorage.setItem(SEEN_KEY, JSON.stringify([...seenSos].slice(-100)));
+    }
+    beep();
+    banner.querySelector('[data-text]').textContent = `SOS from ${e.raised_by === 'driver' ? 'driver' : 'passenger'} ${e.name ?? ''}${e.ride_code ? ' · ride ' + e.ride_code : ''}`;
+    banner.classList.remove('hidden');
+    if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification('MabiGo SOS', { body: banner.querySelector('[data-text]').textContent, requireInteraction: true });
+    }
+    window.Livewire?.dispatch('sos-raised');
+}
+
 function initSosAlarm() {
     const banner = document.getElementById('sos-alarm'); // only present in the signed-in admin layout
     if (!banner || window.__mabiSosBound) return;
-    const channel = adminChannel();
-    if (!channel) return;
     window.__mabiSosBound = true;
 
-    channel.listen('.SosRaised', (e) => {
-        beep();
-        banner.querySelector('[data-text]').textContent = `SOS from ${e.raised_by === 'driver' ? 'driver' : 'passenger'} ${e.name ?? ''}${e.ride_code ? ' · ride ' + e.ride_code : ''}`;
-        banner.classList.remove('hidden');
-        if ('Notification' in window && Notification.permission === 'granted') {
-            new Notification('MabiGo SOS', { body: banner.querySelector('[data-text]').textContent, requireInteraction: true });
+    adminChannel()?.listen('.SosRaised', (e) => raiseSos(e));
+
+    // Fallback: while the socket is not connected (or there is no WebSocket server at all),
+    // poll the open alerts every 10 s so an SOS still rings on every admin page.
+    const endpoint = banner.dataset.pollEndpoint;
+    if (!endpoint) return;
+    const poll = async () => {
+        if (connectionState() === 'connected') return;
+        try {
+            const res = await fetch(endpoint, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+            if (!res.ok) return;
+            const { alerts = [] } = await res.json();
+            alerts.slice().reverse().forEach((a) => raiseSos(a));
+        } catch (err) {
+            console.warn('SOS poll failed', err);
         }
-        window.Livewire?.dispatch('sos-raised');
-    });
+    };
+    poll();
+    setInterval(poll, 10000);
 }
 
 document.addEventListener('click', (e) => {

@@ -5,8 +5,7 @@ namespace App\Providers;
 use App\Services\Push\FcmPushSender;
 use App\Services\Push\LogPushSender;
 use App\Services\Push\PushSender;
-use App\Services\Sms\LogSmsSender;
-use App\Services\Sms\SemaphoreSmsSender;
+use App\Services\Sms\SmsGateway;
 use App\Services\Sms\SmsSender;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -18,15 +17,9 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->singleton(SmsSender::class, function () {
-            return match (config('services.sms.driver')) {
-                'semaphore' => new SemaphoreSmsSender(
-                    (string) config('services.sms.api_key'),
-                    (string) config('services.sms.sender_name'),
-                ),
-                default => new LogSmsSender,
-            };
-        });
+        // Resolved on every use, so a provider or key changed in Admin > Settings applies at once
+        // (also inside the long-running queue worker).
+        $this->app->bind(SmsSender::class, fn () => SmsGateway::sender());
 
         $this->app->singleton(PushSender::class, function ($app) {
             $credentials = (string) config('firebase.projects.app.credentials', '');

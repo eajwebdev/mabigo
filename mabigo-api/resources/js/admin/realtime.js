@@ -24,6 +24,7 @@ function paint() {
         unavailable: ['bg-red-500', 'Offline: using refresh'],
         failed: ['bg-red-500', 'Offline: using refresh'],
         disconnected: ['bg-red-500', 'Reconnecting…'],
+        polling: ['bg-success', 'Live (auto-refresh)'],
     };
     const [color, text] = map[state] ?? map.connecting;
     dot.className = `size-2 rounded-full ${color}`;
@@ -32,6 +33,7 @@ function paint() {
 
 export function initRealtimeStatus() {
     const pusher = window.Echo?.connector?.pusher;
+    if (!window.Echo) state = 'polling'; // no WebSocket server configured: pages poll instead
     if (!pusher || pusher.__mabiBound) {
         paint();
         return;

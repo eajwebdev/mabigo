@@ -13,8 +13,8 @@ use App\Rules\PhMobile;
 use App\Services\Google\GoogleIdentity;
 use App\Services\Google\GoogleIdTokenVerifier;
 use App\Services\OtpService;
+use App\Services\Sms\SmsGateway;
 use App\Support\PhoneNumber;
-use App\Support\Settings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -43,7 +43,7 @@ class GuestController extends Controller
 
         $verifiedAt = ($guest && $guest->phone === $phone) ? $guest->phone_verified_at : null;
 
-        if (Settings::bool('require_passenger_otp') && $verifiedAt === null) {
+        if (SmsGateway::passengerOtpRequired() && $verifiedAt === null) {
             if (blank($data['otp_code'] ?? null)) {
                 throw new ApiException('Please verify your mobile number first.', 'OTP_REQUIRED', 403);
             }
@@ -92,7 +92,7 @@ class GuestController extends Controller
     {
         $data = $request->validate(['phone' => ['required', 'string', new PhMobile]]);
 
-        if (! Settings::bool('require_passenger_otp')) {
+        if (! SmsGateway::passengerOtpRequired()) {
             throw new ApiException('Phone verification is not required.', 'OTP_NOT_REQUIRED', 409);
         }
 
@@ -131,7 +131,7 @@ class GuestController extends Controller
                 $this->ensureNotBlocked($phone, $guest->device_uuid, null);
                 $guest->phone_verified_at = null;
 
-                if (Settings::bool('require_passenger_otp')) {
+                if (SmsGateway::passengerOtpRequired()) {
                     if (blank($data['otp_code'] ?? null)) {
                         throw new ApiException('Please verify your new mobile number.', 'OTP_REQUIRED', 403);
                     }

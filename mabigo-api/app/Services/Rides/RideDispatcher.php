@@ -24,8 +24,6 @@ use Illuminate\Support\Facades\DB;
  */
 class RideDispatcher
 {
-    public const MAX_RADIUS_KM = 20.0;
-
     public const ACCEPT_GRACE_SECONDS = 5;
 
     public function __construct(private readonly RideStateMachine $machine) {}
@@ -34,7 +32,7 @@ class RideDispatcher
     public function dispatchRound(Ride $ride, ?int $round = null): int
     {
         $round ??= $ride->dispatch_round;
-        $radius = min(self::MAX_RADIUS_KM, Settings::float('search_radius_km') * (int) config('mabigo.dispatch.radius_multiplier', 2) ** $round);
+        $radius = min(Settings::float('max_search_radius_km'), Settings::float('search_radius_km') * Settings::float('radius_multiplier') ** $round);
         $alreadyOffered = $ride->offers()->pluck('driver_id');
 
         $drivers = Driver::query()

@@ -53,4 +53,14 @@
     <string name="google_signed_in">Naka-sign in isip %1$s.</string>
     <string name="google_add_phone">Naka-sign in isip %1$s. Ibutang ang imong numero aron matawagan ka sa drayber.</string>
     <string name="google_verify_phone">Naka-sign in isip %1$s. I-verify kausa ang imong numero pinaagi sa SMS, unya maka-log in ka na gamit ang Google.</string>
+    <!-- App updates (Admin > App Updates) -->
+    <string name="update_required_title">Kinahanglan i-update</string>
+    <string name="update_required_body_version">Naa nay bag-ong bersyon sa MabiGo (%1$s). Palihug i-update aron magamit gihapon ang app.</string>
+    <string name="update_required_body">Naa nay bag-ong bersyon sa MabiGo. Palihug i-update aron magamit gihapon ang app.</string>
+    <string name="update_available_title">Naay update</string>
+    <string name="update_available_body">Gawas na ang MabiGo %1$s. I-update karon para sa pinakabag-ong ayo.</string>
+    <string name="update_whats_new">Unsay bag-o: %1$s</string>
+    <string name="update_download">I-download ang update</string>
+    <string name="update_later">Unya na lang</string>
+    <string name="update_steps">1. I-tap ang I-download ang update ug hulata ang file.\n2. Ablihi kini gikan sa notification o sa Downloads folder.\n3. I-tap ang Update. Magpabilin ang imong mga biyahe ug setting.\nKung moingon ang Android nga \"App not installed\", i-uninstall una ang daan nga app, unya i-install pag-usab.</string>
 </resources>

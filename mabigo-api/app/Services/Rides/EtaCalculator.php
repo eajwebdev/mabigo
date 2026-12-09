@@ -7,6 +7,7 @@ use App\Models\Driver;
 use App\Models\DriverLocation;
 use App\Models\Ride;
 use App\Support\Geo\Point;
+use App\Support\Settings;
 
 /**
  * ETA (Prompt 09): road distance (straight line × 1.4) / speed, where speed is
@@ -34,7 +35,7 @@ class EtaCalculator
             return $ride->status === RideStatus::Arrived ? 0 : null;
         }
 
-        $km = $driver->location->distanceTo($target) / 1000 * (float) config('mabigo.dispatch.road_factor', 1.4);
+        $km = $driver->location->distanceTo($target) / 1000 * Settings::float('road_factor');
         $kmh = max($this->recentSpeedKmh($driver), $ride->vehicle_type->minEtaSpeedKmh());
 
         return max(1, (int) ceil($km / $kmh * 60));
@@ -53,7 +54,7 @@ class EtaCalculator
 
     public static function forPoint(Point $from, Point $to, float $kmh): int
     {
-        $km = $from->distanceTo($to) / 1000 * (float) config('mabigo.dispatch.road_factor', 1.4);
+        $km = $from->distanceTo($to) / 1000 * Settings::float('road_factor');
 
         return max(1, (int) ceil($km / max($kmh, 1) * 60));
     }

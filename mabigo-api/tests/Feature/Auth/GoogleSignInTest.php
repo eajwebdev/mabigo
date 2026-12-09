@@ -156,7 +156,7 @@ it('asks a new driver to verify the phone before Google can be used', function (
     fakeGoogle();
 
     $this->postJson('/api/v1/driver/google', ['google_id_token' => 'token'])->assertOk()
-        ->assertExactJson(['linked' => false, 'name' => 'Juan Dela Cruz', 'email' => 'juan@gmail.com']);
+        ->assertExactJson(['linked' => false, 'phone_required' => false, 'name' => 'Juan Dela Cruz', 'email' => 'juan@gmail.com']);
     expect(User::query()->count())->toBe(0);
 });
 

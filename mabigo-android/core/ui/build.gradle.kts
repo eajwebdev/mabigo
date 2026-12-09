@@ -13,6 +13,8 @@ dependencies {
     api(projects.core.network)
     api(projects.core.designsystem)
     implementation(libs.coil.compose)
+    // BackHandler on the "Update required" screen
+    implementation(libs.androidx.activity.compose)
     // Sign in with Google (Credential Manager)
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services)

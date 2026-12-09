@@ -95,6 +95,10 @@ data class LoginUiState(
     val googleBusy: Boolean = false,
     /** Google account waiting for the SMS check that links it to this driver. */
     val googleIdToken: String? = null,
+    /** False = the LGU has no SMS provider yet: sign in with Google, then type the number. */
+    val smsReady: Boolean = true,
+    /** Google account chosen; the server needs the driver's number (no SMS available). */
+    val googleNeedsPhone: Boolean = false,
 )
 
 /** Mobile number -> 6-digit SMS code (prompt 08 screen 1), or Google once the number was verified. */
@@ -109,7 +113,7 @@ class LoginViewModel @Inject constructor(
 
     init {
         viewModelScope.launch { networkMonitor.isOnline.collect { on -> _uiState.update { it.copy(isOnline = on) } } }
-        viewModelScope.launch { lookups.config.collect { cfg -> _uiState.update { it.copy(googleClientId = cfg.googleClientId) } } }
+        viewModelScope.launch { lookups.config.collect { cfg -> _uiState.update { it.copy(googleClientId = cfg.googleClientId, smsReady = cfg.smsReady) } } }
         viewModelScope.launch { lookups.refreshConfig() }
     }
 
@@ -127,6 +131,7 @@ class LoginViewModel @Inject constructor(
                     val driver = r.data.driver
                     _uiState.update {
                         if (r.data.linked && driver != null) it.copy(googleBusy = false, destination = ApprovalGate.destination(true, driver))
+                        else if (r.data.phoneRequired) it.copy(googleBusy = false, googleIdToken = token, googleNeedsPhone = true, message = UiText.Res(R.string.login_google_enter_phone, listOf(r.data.email.orEmpty())))
                         else it.copy(googleBusy = false, googleIdToken = token, message = UiText.Res(UiR.string.google_verify_phone, listOf(r.data.email.orEmpty())))
                     }
                 }
@@ -134,6 +139,38 @@ class LoginViewModel @Inject constructor(
             }
         }
     }
+
+    /** No SMS: sends the typed number with the chosen Google account to create / open the driver account. */
+    fun continueWithGooglePhone() {
+        val s = _uiState.value
+        val token = s.googleIdToken ?: return
+        if (!PhPhone.isValid(s.phone)) {
+            _uiState.update { it.copy(phoneError = UiText.Res(R.string.login_error_phone)) }
+            return
+        }
+        if (s.busy) return
+        _uiState.update { it.copy(busy = true, message = null) }
+        viewModelScope.launch {
+            when (val r = account.google(token, s.phone)) {
+                is ApiResult.Success -> _uiState.update {
+                    val driver = r.data.driver
+                    if (r.data.linked && driver != null) it.copy(busy = false, destination = ApprovalGate.destination(true, driver))
+                    else it.copy(busy = false, message = UiText.Res(UiR.string.google_failed))
+                }
+                is ApiResult.Failure -> _uiState.update {
+                    // An expired Google token (1 hour): choose the account again.
+                    val expired = r.error.code == ApiErrorCode.GOOGLE_TOKEN_INVALID
+                    it.copy(
+                        busy = false, message = r.error.toUiText(),
+                        phoneError = r.error.fieldErrors["phone"]?.firstOrNull()?.let(UiText::Raw),
+                        googleIdToken = if (expired) null else it.googleIdToken, googleNeedsPhone = !expired && it.googleNeedsPhone,
+                    )
+                }
+            }
+        }
+    }
+
+    fun useAnotherGoogleAccount() = _uiState.update { it.copy(googleIdToken = null, googleNeedsPhone = false, message = null) }
 
     fun onPhoneChange(v: String) = _uiState.update { it.copy(phone = PhPhone.formatAsTyped(v), phoneError = null) }
 
@@ -187,6 +224,8 @@ fun LoginRoute(onDone: (GateDestination) -> Unit, viewModel: LoginViewModel = hi
     val scope = rememberCoroutineScope()
     LoginScreen(
         state, viewModel::onPhoneChange, viewModel::onCodeChange, viewModel::requestCode, viewModel::verify, viewModel::changeNumber,
+        onGooglePhone = viewModel::continueWithGooglePhone,
+        onOtherGoogle = viewModel::useAnotherGoogleAccount,
         onGoogle = {
             state.googleClientId?.let { id ->
                 viewModel.onGoogleStarted()
@@ -238,6 +277,8 @@ fun LoginScreen(
     onVerify: () -> Unit,
     onChangeNumber: () -> Unit,
     onGoogle: () -> Unit = {},
+    onGooglePhone: () -> Unit = {},
+    onOtherGoogle: () -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize().background(MabiColors.Background)) {
         Column(
@@ -248,11 +289,15 @@ fun LoginScreen(
             OfflineBanner(state.isOnline, onRequestCode)
             MabiGoLogoStacked(Modifier.width(170.dp))
             Text(stringResource(R.string.login_title), style = MaterialTheme.typography.headlineSmall, color = MabiColors.Navy)
-            Text(stringResource(R.string.login_subtitle), style = MaterialTheme.typography.bodyMedium, color = MabiColors.Slate, textAlign = TextAlign.Center)
+            Text(stringResource(if (state.smsReady) R.string.login_subtitle else R.string.login_subtitle_google), style = MaterialTheme.typography.bodyMedium, color = MabiColors.Slate, textAlign = TextAlign.Center)
             Column(
                 Modifier.fillMaxWidth().background(MabiColors.White, RoundedCornerShape(18.dp)).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                if (!state.smsReady) {
+                    GoogleOnlyLogin(state, onPhoneChange, onGoogle, onGooglePhone, onOtherGoogle)
+                    return@Column
+                }
                 MabiTextField(
                     value = state.phone, onValueChange = onPhoneChange, format = PhPhone::formatAsTyped, label = stringResource(R.string.login_phone),
                     placeholder = "09XX XXX XXXX", error = state.phoneError?.asString(), enabled = !state.codeSent,
@@ -281,6 +326,30 @@ fun LoginScreen(
             Text(stringResource(R.string.login_lgu_note), style = MaterialTheme.typography.bodySmall, color = MabiColors.Slate)
         }
         Box(Modifier.navigationBarsPadding()) { PoweredByEAJ() }
+    }
+}
+
+/** No SMS provider yet: Google account first, then the mobile number (checked by the LGU on approval). */
+@Composable
+private fun GoogleOnlyLogin(
+    state: LoginUiState,
+    onPhoneChange: (String) -> Unit,
+    onGoogle: () -> Unit,
+    onGooglePhone: () -> Unit,
+    onOtherGoogle: () -> Unit,
+) {
+    when {
+        state.googleNeedsPhone -> {
+            MabiTextField(
+                value = state.phone, onValueChange = onPhoneChange, format = PhPhone::formatAsTyped, label = stringResource(R.string.login_phone),
+                placeholder = "09XX XXX XXXX", error = state.phoneError?.asString(),
+                leadingIcon = DsR.drawable.ic_mabi_call, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+            )
+            MabiButton(stringResource(R.string.login_continue), onClick = onGooglePhone, loading = state.busy, modifier = Modifier.fillMaxWidth())
+            TextButton(onClick = onOtherGoogle) { Text(stringResource(R.string.login_other_google)) }
+        }
+        state.googleClientId != null -> ContinueWithGoogleButton(onGoogle, loading = state.googleBusy)
+        else -> Text(stringResource(R.string.login_unavailable), style = MaterialTheme.typography.bodyMedium, color = MabiColors.Navy)
     }
 }
 

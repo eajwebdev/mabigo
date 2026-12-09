@@ -18,6 +18,7 @@
             ['admin.reports', 'Reports & Blocks', 'flag', null],
             ['admin.fares', 'Fare Matrix', 'peso', null],
             ['admin.settings', 'Settings', 'settings', null],
+            ['admin.app-updates', 'App Updates', 'smartphone', null],
             $user?->isSuperAdmin() ? ['admin.admins', 'Admins', 'key', null] : null,
             ['admin.about', 'About', 'info', null],
         ])),

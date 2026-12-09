@@ -117,6 +117,8 @@ data class TripUiState(
     val emergencyNumber: String = "911",
     /** private-ride.{id} live over Reverb; false = polling GET /rides/{id} (catches passenger cancels). */
     val isLive: Boolean = false,
+    /** No socket server configured: polling is the normal mode, so the chip shows Live while polls succeed. */
+    val pollingOnly: Boolean = false,
     val isOnline: Boolean = true,
     val lastContactMillis: Long? = null,
     val serverEtaMinutes: Int? = null,
@@ -125,7 +127,7 @@ data class TripUiState(
     val speed: SpeedWindow = SpeedWindow(),
 ) {
     val connection: ConnectionStatus
-        get() = ConnectionStatus.of(isLive, isOnline, lastContactMillis?.let { ((now - it) / 1000).coerceAtLeast(0) })
+        get() = ConnectionStatus.of(isLive, isOnline, lastContactMillis?.let { ((now - it) / 1000).coerceAtLeast(0) }, pollingOnly)
 
     /** Heading to the pickup (accepted) or the drop-off (on trip); null otherwise. */
     val etaToPickup: Boolean?
@@ -208,7 +210,7 @@ class TripViewModel @Inject constructor(
                         (rides.ride(rideId) as? ApiResult.Success)?.data?.let { r -> _uiState.update { it.withRide(r, clock.now()) } }
                     }
                     is RideUpdate.DriverMoved -> _uiState.update { it.copy(lastContactMillis = at) }
-                    is RideUpdate.Live -> _uiState.update { it.copy(isLive = u.isLive) }
+                    is RideUpdate.Live -> _uiState.update { it.copy(isLive = u.isLive, pollingOnly = u.pollingOnly) }
                     is RideUpdate.FetchFailed -> _uiState.update { if (it.ride == null) it.copy(loadError = u.error.toUiText()) else it }
                 }
             }

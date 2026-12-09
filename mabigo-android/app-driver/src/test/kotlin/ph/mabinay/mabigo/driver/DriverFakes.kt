@@ -99,7 +99,8 @@ class FakeAccount(var me: DriverSelfDto = driver()) : DriverAccount {
         verifiedWithGoogle = googleIdToken
         return ApiResult.Success(me)
     }
-    override suspend fun google(idToken: String) = googleResult
+    var googlePhone: String? = null
+    override suspend fun google(idToken: String, phone: String?) = googleResult.also { googlePhone = phone }
     override suspend fun refresh(): ApiResult<DriverSelfDto> = (refreshResult ?: ApiResult.Success(me)).also { if (it is ApiResult.Success) self.value = it.data }
     override suspend fun updateProfile(fields: Map<String, JsonPrimitive>): ApiResult<DriverSelfDto> { profileUpdates += fields; return profileResult ?: ApiResult.Success(me) }
     override suspend fun uploadDocument(type: String, jpeg: File, onProgress: (Float) -> Unit): ApiResult<UploadResponse> = error("unused")

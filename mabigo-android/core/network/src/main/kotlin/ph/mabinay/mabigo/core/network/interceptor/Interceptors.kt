@@ -5,6 +5,7 @@ import okhttp3.Interceptor
 import okhttp3.Response
 import ph.mabinay.mabigo.core.datastore.TokenStore
 import ph.mabinay.mabigo.core.model.MabiGoEnvironment
+import ph.mabinay.mabigo.core.network.AppUpdateGate
 import ph.mabinay.mabigo.core.network.AuthEvents
 import java.io.IOException
 import javax.inject.Inject
@@ -49,8 +50,29 @@ class DefaultHeadersInterceptor @Inject constructor(
             .header("Accept", "application/json")
             .header("User-Agent", userAgent)
             .header("X-MabiGo-App", env.app.wireName)
+            // The server answers 426 UPDATE_REQUIRED when this version is too old (Admin > App Updates).
+            .header("X-MabiGo-Version-Code", env.versionCode.toString())
             .build(),
     )
+}
+
+/** Turns a 426 UPDATE_REQUIRED answer into the app-wide "Update required" screen. */
+class UpdateRequiredInterceptor @Inject constructor(
+    private val gate: AppUpdateGate,
+) : Interceptor {
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val response = chain.proceed(chain.request())
+        if (response.code == 426) {
+            val body = runCatching { response.peekBody(8_192).string() }.getOrDefault("")
+            val url = DOWNLOAD_URL.find(body)?.groupValues?.get(1)?.replace("\\/", "/")
+            gate.onUpdateRequired(url)
+        }
+        return response
+    }
+
+    private companion object {
+        val DOWNLOAD_URL = Regex(""""download_url"\s*:\s*"([^"]+)"""")
+    }
 }
 
 /**

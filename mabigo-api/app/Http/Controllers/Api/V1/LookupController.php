@@ -9,6 +9,8 @@ use App\Models\Driver;
 use App\Models\Place;
 use App\Services\Google\GoogleIdTokenVerifier;
 use App\Services\Rides\FareCalculator;
+use App\Services\Sms\SmsGateway;
+use App\Support\AppDownloads;
 use App\Support\Geo\Point;
 use App\Support\Settings;
 use Illuminate\Http\JsonResponse;
@@ -46,15 +48,19 @@ class LookupController extends Controller
                 'pedicab' => Settings::int('max_passengers_pedicab'),
             ],
             'offer_timeout_seconds' => Settings::int('offer_timeout_seconds'),
-            'no_show_wait_minutes' => (int) config('mabigo.dispatch.no_show_wait_minutes', 5),
-            'require_passenger_otp' => Settings::bool('require_passenger_otp'),
+            'no_show_wait_minutes' => Settings::int('no_show_wait_minutes'),
+            'require_passenger_otp' => SmsGateway::passengerOtpRequired(),
+            // false = no SMS provider yet: drivers sign in with Google and type their number.
+            'sms_ready' => SmsGateway::canDeliverCodes(),
             'require_lgu_permit' => Settings::bool('require_lgu_permit'),
             'lgu_hotline' => ($h = Settings::string('lgu_hotline')) === 'TODO' ? null : $h,
-            'emergency_number' => '911',
-            'service_area' => config('mabigo.service_area'),
-            'tracking' => config('mabigo.tracking'),
+            'emergency_number' => Settings::string('emergency_number'),
+            'service_area' => Settings::serviceArea(),
+            'tracking' => Settings::tracking(),
             'eaj_facebook_url' => Settings::string('eaj_facebook_url'),
             'google_client_id' => GoogleIdTokenVerifier::clientId(), // null = hide "Continue with Google"
+            // Update check: apps below min_version_code must update before they can be used.
+            'app_versions' => collect(AppDownloads::APPS)->map(fn ($meta, $app) => AppDownloads::updateInfo($app))->all(),
             'privacy_url' => url('/privacy'),
             'terms_url' => url('/terms'),
         ]);

@@ -11,6 +11,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import ph.mabinay.mabigo.core.designsystem.theme.MabiGoTheme
 import ph.mabinay.mabigo.driver.navigation.DriverNavHost
 import ph.mabinay.mabigo.driver.tracking.TrackingNotifications
+import ph.mabinay.mabigo.driver.ui.update.AppUpdateGateRoute
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -23,7 +24,10 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) read(intent)
         setContent {
             MabiGoTheme {
-                DriverNavHost(openOffer = openOffer.value, onOfferOpened = { openOffer.value = false })
+                // Blocks every screen while this version is too old (Admin > App Updates).
+                AppUpdateGateRoute {
+                    DriverNavHost(openOffer = openOffer.value, onOfferOpened = { openOffer.value = false })
+                }
             }
         }
     }

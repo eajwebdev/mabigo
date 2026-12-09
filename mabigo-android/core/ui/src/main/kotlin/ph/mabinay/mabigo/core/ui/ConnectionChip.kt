@@ -28,11 +28,14 @@ sealed interface ConnectionStatus {
          * @param isLive socket connected + subscribed (RealtimeClient.connectionState / RideUpdate.Live)
          * @param isOnline NetworkMonitor.isOnline
          * @param lastUpdateAgeSeconds seconds since the last update from the server (socket or polling)
+         * @param pollingOnly no socket server is configured (e.g. shared hosting): polling is the normal
+         *   way to get updates, so a fresh poll shows as Live instead of a permanent "Reconnecting…".
          */
-        fun of(isLive: Boolean, isOnline: Boolean, lastUpdateAgeSeconds: Long?): ConnectionStatus = when {
+        fun of(isLive: Boolean, isOnline: Boolean, lastUpdateAgeSeconds: Long?, pollingOnly: Boolean = false): ConnectionStatus = when {
             !isOnline -> Offline(lastUpdateAgeSeconds)
             isLive -> Live
             lastUpdateAgeSeconds != null && lastUpdateAgeSeconds >= OFFLINE_AFTER_SECONDS -> Offline(lastUpdateAgeSeconds)
+            pollingOnly && lastUpdateAgeSeconds != null -> Live
             else -> Reconnecting
         }
     }

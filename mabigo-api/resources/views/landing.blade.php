@@ -37,15 +37,16 @@
     $safety = [
         ['shield-check', 'LGU-approved drivers only', 'A driver cannot see bookings until an LGU admin has checked the license and documents.'],
         ['share', 'Live trip sharing', 'Send a link so your family can follow the trip in their browser. No app needed.'],
-        ['siren', 'SOS button', 'Alerts the LGU admin panel with your trip and location, and offers the hotline and 911.'],
-        ['lock', 'Your data is protected', 'Trip location records are deleted after '.\App\Support\Settings::int('ride_locations_retention_days').' days. Drivers are not tracked when offline.'],
+        ['siren', 'SOS button', 'Alerts the LGU admin panel with your trip and location, and offers the hotline and '.$emergency.'.'],
+        ['lock', 'Your data is protected', 'Trip location records are deleted after '.$retentionDays.' days. Drivers are not tracked when offline.'],
     ];
     $faqs = [
         ['Is MabiGo free?', 'Yes, the app is free. You only pay the fare, in cash, to your driver.'],
         ['Do I need an account?', 'Passengers do not. You may use Google to fill in your name, but it is optional. Drivers must register and be approved by the LGU.'],
         ['Why does Android warn me when I install?', 'Android shows this for any app installed outside Google Play. Only install MabiGo from this page or from Google Play, and never from a link sent by a stranger.'],
         ['Does it work with weak signal?', 'Bookings need mobile data or Wi-Fi. If the live connection drops, the app keeps retrying and shows when the location was last updated. You can also call your driver.'],
-        ['Which phones work?', 'Phones with Android 6.0 or newer and Google Play services. There is no iPhone app.'],
+        ['Which phones work?', 'Phones with Android '.$minAndroid.' or newer and Google Play services. There is no iPhone app.'],
+        ['How do I update the app?', 'When a new version is out, the app tells you and opens the download. You can also download it again here and tap Update. Your trips and settings stay.'],
     ];
     $apps = [
         'passenger' => ['MabiGo', 'For anyone who needs a ride in Mabinay.', 'Download MabiGo'],
@@ -97,7 +98,7 @@
                     <a href="#download" class="btn btn-primary min-h-14 px-7 text-base">Get the app</a>
                     <a href="#how" class="btn min-h-14 px-7 text-base ring-1 ring-inset ring-white/30 hover:bg-white/10">How to book</a>
                 </div>
-                <p class="rise mt-5 text-sm text-white/75" style="animation-delay:240ms">Free on Android 6.0 or newer. Passengers need no account.</p>
+                <p class="rise mt-5 text-sm text-white/75" style="animation-delay:240ms">Free on Android {{ $minAndroid }} or newer. Passengers need no account.</p>
             </div>
             <div class="rise relative mx-auto flex h-[27rem] w-full max-w-md justify-center sm:h-[36rem] lg:h-[40rem]" style="animation-delay:160ms" aria-hidden="true">
                 <img src="{{ asset('images/landing/app-driver.webp') }}" alt="" width="540" height="1200" class="absolute right-0 top-20 w-[46%] rotate-6 rounded-[1.75rem] border-[6px] border-navy-deep shadow-pop sm:rounded-[2.25rem]">
@@ -180,7 +181,7 @@
                 <p class="mt-4 leading-relaxed text-white/80">Before a driver can accept a single booking, the LGU has seen their license, their face and their vehicle.</p>
                 <div class="mt-8 rounded-2xl bg-red-700 p-5">
                     <p class="flex items-center gap-3 font-semibold"><x-icon name="phone" />In an emergency</p>
-                    <p class="mt-2">Call <a href="tel:911" class="font-bold underline underline-offset-4">911</a>@if ($hotline) or the LGU hotline <a href="tel:{{ preg_replace('/[^\d+]/', '', $hotline) }}" class="font-bold underline underline-offset-4">{{ $hotline }}</a>@endif.</p>
+                    <p class="mt-2">Call <a href="tel:{{ preg_replace('/[^\d+]/', '', $emergency) }}" class="font-bold underline underline-offset-4">{{ $emergency }}</a>@if ($hotline) or the LGU hotline <a href="tel:{{ preg_replace('/[^\d+]/', '', $hotline) }}" class="font-bold underline underline-offset-4">{{ $hotline }}</a>@endif.</p>
                 </div>
             </div>
             <dl class="grid content-start gap-x-10 gap-y-10 sm:grid-cols-2">
@@ -209,8 +210,10 @@
                         </div>
                         <div class="mt-auto pt-7">
                         @if ($file)
-                            <a href="{{ route('download', $key) }}" class="btn min-h-14 w-full text-base {{ $key === 'driver' ? 'btn-navy' : 'btn-primary' }}"><x-icon name="download" />{{ $button }}</a>
+                            {{-- ?v= = the newest file, never a copy cached by the phone's browser --}}
+                            <a href="{{ route('download', $key) }}?v={{ $file['version_code'] }}" download="{{ $file['filename'] }}" class="btn min-h-14 w-full text-base {{ $key === 'driver' ? 'btn-navy' : 'btn-primary' }}"><x-icon name="download" />{{ $button }}</a>
                             <p class="mt-3 text-sm text-ink-soft">Version {{ $file['version'] }} · {{ number_format($file['size'] / 1048576, 1) }} MB · {{ \Illuminate\Support\Carbon::parse($file['published_at'])->format('M j, Y') }}</p>
+                            @if ($file['notes'])<p class="mt-2 rounded-xl bg-canvas px-3 py-2 text-sm"><span class="font-semibold">What's new:</span> {{ $file['notes'] }}</p>@endif
                             <details class="mt-1 text-xs text-ink-soft"><summary class="min-h-9 py-2">Check the file (SHA-256)</summary><code class="block break-all">{{ $file['sha256'] }}</code></details>
                         @else
                             <p class="flex min-h-14 items-center justify-center rounded-xl bg-slate-100 px-6 text-center font-semibold text-ink-soft">Not yet available for download</p>
@@ -226,6 +229,7 @@
                             <li class="flex gap-3"><span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-navy text-xs font-bold text-white">{{ $i + 1 }}</span><span class="pt-0.5">{{ $text }}</span></li>
                         @endforeach
                     </ol>
+                    <p class="mt-5 rounded-xl bg-white px-4 py-3 text-sm leading-relaxed text-slate-600 shadow-card"><span class="font-semibold text-navy">Already have the app?</span> Download it again and tap <strong>Update</strong>. Your trips stay. If Android says "App not installed", remove the old app first, then install.</p>
                 </div>
             </div>
         </div>

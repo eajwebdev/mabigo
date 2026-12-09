@@ -129,7 +129,7 @@
 
             <x-admin.card title="Details" icon="user">
                 <x-admin.facts :items="[
-                    'Mobile' => \App\Support\PhoneNumber::display($d->user?->phone),
+                    'Mobile' => \App\Support\PhoneNumber::display($d->user?->phone).($d->user && $d->user->phone_verified_at === null ? ' (not verified by SMS: call to check)' : ''),
                     'Google account' => $d->user?->google_email,
                     'Birthdate' => $d->birthdate?->format('M j, Y').($d->birthdate ? ' ('.$d->birthdate->age.')' : ''),
                     'Barangay' => $d->barangay?->name,

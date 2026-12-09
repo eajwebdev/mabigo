@@ -26,12 +26,13 @@ class SemaphoreSmsSender implements SmsSender
         $response = Http::asForm()
             ->timeout(15)
             ->retry(2, 500, throw: false)
-            ->post($this->endpoint, [
+            // No sender name = Semaphore's default sender, usable before "MABIGO" is registered.
+            ->post($this->endpoint, array_filter([
                 'apikey' => $this->apiKey,
                 'number' => ltrim($phone, '+'),
                 'message' => $message,
                 'sendername' => $this->senderName,
-            ]);
+            ], fn ($v) => $v !== ''));
 
         if ($response->failed()) {
             throw new RuntimeException('Semaphore SMS failed with HTTP '.$response->status());

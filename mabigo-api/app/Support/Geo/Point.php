@@ -2,19 +2,47 @@
 
 namespace App\Support\Geo;
 
+use Illuminate\Database\MySqlConnection;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use JsonSerializable;
 
 /**
  * A WGS84 (SRID 4326) coordinate.
  *
- * MySQL 8 notes:
- *  - WKT for SRID 4326 is "POINT(lat lng)" (EPSG axis order: latitude first).
- *  - The internal storage format is [4-byte SRID][WKB] with X = longitude, Y = latitude.
+ * MySQL 8 and MariaDB (shared hosting) notes:
+ *  - The internal storage format is the same: [4-byte SRID][WKB] with X = longitude, Y = latitude.
+ *  - WKT differs: MySQL 8 reads SRID 4326 WKT as "POINT(lat lng)" (EPSG axis order), MariaDB
+ *    always reads "POINT(x y)" = "POINT(lng lat)". Use toWkt(), which follows the server.
  */
 final class Point implements JsonSerializable
 {
     public const SRID = 4326;
+
+    private static ?bool $wktLatFirst = null;
+
+    /** True on MySQL 8 (WKT "lat lng"), false on MariaDB (WKT "lng lat"). Detected once. */
+    public static function wktLatFirst(): bool
+    {
+        if (self::$wktLatFirst === null) {
+            $connection = DB::connection();
+            self::$wktLatFirst = ! ($connection instanceof MySqlConnection && $connection->isMaria());
+        }
+
+        return self::$wktLatFirst;
+    }
+
+    /** Tests: force an axis order, or null to detect from the database again. */
+    public static function setWktLatFirst(?bool $latFirst): void
+    {
+        self::$wktLatFirst = $latFirst;
+    }
+
+    /** One "a b" WKT coordinate pair in the server's axis order. */
+    public static function wktPair(float $lat, float $lng): string
+    {
+        return self::wktLatFirst() ? sprintf('%.7F %.7F', $lat, $lng) : sprintf('%.7F %.7F', $lng, $lat);
+    }
 
     public function __construct(
         public readonly float $lat,
@@ -67,10 +95,10 @@ final class Point implements JsonSerializable
         return pack('VCV', self::SRID, 1, 1).pack('e', $this->lng).pack('e', $this->lat);
     }
 
-    /** WKT in SRID 4326 axis order, for ST_GeomFromText(?, 4326). */
+    /** WKT for ST_GeomFromText(?, 4326), in the database server's axis order. */
     public function toWkt(): string
     {
-        return sprintf('POINT(%.7F %.7F)', $this->lat, $this->lng);
+        return 'POINT('.self::wktPair($this->lat, $this->lng).')';
     }
 
     /** Great-circle distance in meters (same model as ST_Distance_Sphere). */
