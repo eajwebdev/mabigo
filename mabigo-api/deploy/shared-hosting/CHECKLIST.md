@@ -17,9 +17,9 @@ Never put passwords or keys in chat, email or git. Type them on the server only.
 
 ## B. Server setup (hPanel)
 
-- [ ] Subdomain `mabigo.eajwebdev.com` created
+- [ ] Subdomain `mabigo.lgu-mabinay.com` created
 - [ ] PHP 8.4 selected; extensions `intl zip gd exif bcmath fileinfo pdo_mysql mbstring` on
-- [ ] Free SSL installed; `https://mabigo.eajwebdev.com` opens with no warning
+- [ ] Free SSL installed; `https://mabigo.lgu-mabinay.com` opens with no warning
 - [ ] Database + user created (password typed only in hPanel and `.env`)
 
 ## C. Upload and install
@@ -61,7 +61,7 @@ Never put passwords or keys in chat, email or git. Type them on the server only.
 ## F. Build and publish the apps (developer PC)
 
 - [ ] `mabigo-android/local.properties`:
-  `MABIGO_RELEASE_API_BASE_URL=https://mabigo.eajwebdev.com/api/v1/` and `REVERB_RELEASE_APP_KEY=` (empty)
+  `MABIGO_RELEASE_API_BASE_URL=https://mabigo.lgu-mabinay.com/api/v1/` and `REVERB_RELEASE_APP_KEY=` (empty)
 - [ ] `versionCode` / `versionName` raised in both apps
 - [ ] `./gradlew testDebugUnitTest :app-passenger:assembleRelease :app-driver:assembleRelease` passes
 - [ ] hPanel → PHP Configuration: `upload_max_filesize` and `post_max_size` at least 64M

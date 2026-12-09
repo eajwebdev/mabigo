@@ -1,6 +1,6 @@
 # MabiGo on Hostinger shared hosting (pilot)
 
-Written for whoever puts MabiGo online at **https://mabigo.eajwebdev.com** on a Hostinger
+Written for whoever puts MabiGo online at **https://mabigo.lgu-mabinay.com** on a Hostinger
 web hosting plan (hPanel). For the full production setup on a VPS, see `../README.md`.
 
 ## What is different from the VPS setup
@@ -28,12 +28,12 @@ The release APKs come from `mabigo-android` (see section 7).
 
 ## 2. Subdomain, PHP and SSL (hPanel)
 
-1. **Domains → Subdomains**: create `mabigo` under `eajwebdev.com`. Note its folder, usually
-   `domains/eajwebdev.com/public_html/mabigo`.
+1. **Domains → Subdomains**: create `mabigo` under `lgu-mabinay.com`. Note its folder, usually
+   `domains/lgu-mabinay.com/public_html/mabigo`.
 2. **Advanced → PHP Configuration** for the site: PHP **8.4** (8.3 also works). Under *PHP extensions*, make sure
    `intl`, `zip`, `gd`, `exif`, `bcmath`, `fileinfo`, `pdo_mysql` and `mbstring` are on.
-3. **Security → SSL**: install the free SSL certificate for `mabigo.eajwebdev.com`.
-   Wait until `https://mabigo.eajwebdev.com` opens without a warning (DNS can take up to an hour).
+3. **Security → SSL**: install the free SSL certificate for `mabigo.lgu-mabinay.com`.
+   Wait until `https://mabigo.lgu-mabinay.com` opens without a warning (DNS can take up to an hour).
 4. **Advanced → SSH Access**: enable it and note the command (`ssh -p 65002 uXXXXXXX@...`).
 
 ## 3. Database (hPanel)
@@ -63,12 +63,12 @@ chmod -R 775 storage bootstrap/cache
 Point the subdomain at Laravel's `public/` folder (use the folder you noted in step 2.1):
 
 ```bash
-ls ~/domains/eajwebdev.com/public_html/          # the mabigo folder should be here
-rm -rf ~/domains/eajwebdev.com/public_html/mabigo
-ln -s ~/mabigo-api/public ~/domains/eajwebdev.com/public_html/mabigo
+ls ~/domains/lgu-mabinay.com/public_html/          # the mabigo folder should be here
+rm -rf ~/domains/lgu-mabinay.com/public_html/mabigo
+ln -s ~/mabigo-api/public ~/domains/lgu-mabinay.com/public_html/mabigo
 ```
 
-Open https://mabigo.eajwebdev.com: you should see the MabiGo landing page. The admin is at `/admin`.
+Open https://mabigo.lgu-mabinay.com: you should see the MabiGo landing page. The admin is at `/admin`.
 
 ## 5. `.env` values for shared hosting
 
@@ -78,7 +78,7 @@ Fill these in on the server (`nano ~/mabigo-api/.env`). Leave every other line a
 APP_NAME=MabiGo
 APP_ENV=production
 APP_DEBUG=false
-APP_URL=https://mabigo.eajwebdev.com
+APP_URL=https://mabigo.lgu-mabinay.com
 
 LOG_CHANNEL=daily
 LOG_LEVEL=warning
@@ -131,7 +131,7 @@ Realtime (Reverb), Realtime over TLS, Push notifications (FCM), and the Official
 ## 7. Publish the apps (download buttons)
 
 On the developer PC, with `mabigo-android/local.properties` pointing at the server
-(`MABIGO_RELEASE_API_BASE_URL=https://mabigo.eajwebdev.com/api/v1/`, `REVERB_RELEASE_APP_KEY=` empty)
+(`MABIGO_RELEASE_API_BASE_URL=https://mabigo.lgu-mabinay.com/api/v1/`, `REVERB_RELEASE_APP_KEY=` empty)
 and `keystore.properties` in place:
 
 ```bash
