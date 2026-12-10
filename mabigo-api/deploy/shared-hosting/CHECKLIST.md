@@ -22,31 +22,26 @@ Never put passwords or keys in chat, email or git. Type them on the server only.
 - [ ] Free SSL installed; `https://mabigo.lgu-mabinay.com` opens with no warning
 - [ ] Database + user created (password typed only in hPanel and `.env`)
 
-## C. Upload and install
+## C. Install from GitHub (SSH)
 
-- [ ] On the PC: `bash deploy/shared-hosting/build-bundle.sh` made the zip
-- [ ] Zip uploaded and unzipped to `~/mabigo-api`
-- [ ] `.env.production` uploaded as `~/mabigo-api/.env` (it is not inside the zip)
-- [ ] Every `<-- FILL IN` value filled in with `nano .env`
-- [ ] Firebase JSON uploaded to `~/mabigo-api/storage/app/private/firebase-service-account.json`
-- [ ] Ran, in order:
-  ```bash
-  php artisan key:generate --force
-  php artisan migrate --force
-  php artisan db:seed --force
-  php artisan storage:link
-  chmod -R 775 storage bootstrap/cache
-  ```
-- [ ] `ADMIN_PASSWORD` value erased from `.env` after seeding
-- [ ] `php artisan config:cache && php artisan route:cache && php artisan view:cache`
-- [ ] `public_html/mabigo` replaced by a link to `~/mabigo-api/public`
+- [ ] Private repository: server deploy key added in GitHub (README section 4)
+- [ ] `cd ~ && git clone https://github.com/eajwebdev/mabigo.git mabigo` (home folder, NOT public_html)
+- [ ] `bash ~/mabigo/mabigo-api/deploy/shared-hosting/install.sh ~/domains/lgu-mabinay.com/public_html/mabigo`
+      (first run creates `.env` and stops)
+- [ ] Every `<-- FILL IN` value filled in with `nano ~/mabigo/mabigo-api/.env`
+- [ ] Same `install.sh` command run again: it ends with "MabiGo is installed"
+- [ ] Firebase JSON uploaded to `~/mabigo/mabigo-api/storage/app/private/firebase-service-account.json`
+- [ ] `ADMIN_PASSWORD` value erased from `.env` after the first login, then `php artisan config:cache`
 - [ ] Landing page opens; admin login works at `/admin`
+
+Updates later: `cd ~/mabigo && git pull && bash mabigo-api/deploy/shared-hosting/install.sh`
 
 ## D. Cron job (without it, bookings and SMS do not work)
 
 - [ ] hPanel → Cron Jobs, every minute:
-  `/usr/bin/php /home/uXXXXXXX/mabigo-api/artisan schedule:run >> /dev/null 2>&1`
-- [ ] Wait 2 minutes, run `php artisan mabigo:preflight`
+  the exact line `install.sh` printed at the end, like
+  `/usr/bin/php /home/uXXXXXXX/mabigo/mabigo-api/artisan schedule:run >> /dev/null 2>&1`
+- [ ] Wait 2 minutes, run `cd ~/mabigo/mabigo-api && php artisan mabigo:preflight`
 - [ ] Preflight shows OK for: Production mode, Debug off, App key, HTTPS, Secure cookie,
       Super admin, No demo drivers, Database, **Scheduler**, **Queue worker**, Storage, SMS gateway, FCM
 - [ ] Expected FAIL on shared hosting (fine for the pilot): Realtime (Reverb), Realtime over TLS

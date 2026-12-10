@@ -9,6 +9,8 @@
 @source '../../vendor/livewire/livewire/src/**/*.blade.php';
 @source "../**/*.blade.php";
 @source "../**/*.js";
+/* The committed server build (deploy/shared-hosting/public-build) must not feed back into the CSS. */
+@source not "../../deploy";
 
 /* MabiGo brand tokens (00-PROJECT-BRIEF.md section 6) */
 @theme {

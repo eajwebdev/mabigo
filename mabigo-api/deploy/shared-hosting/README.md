@@ -17,12 +17,19 @@ public, move to a VPS and finish `docs/release/go-live.md`.
 
 Your plan needs **SSH access** (Premium, Business or Cloud plans).
 
-## 1. Build the upload bundle (on the developer PC)
+## 1. How the code gets to the server
 
-```bash
-cd mabigo-api
-bash deploy/shared-hosting/build-bundle.sh        # writes ../../mabigo-release/mabigo-api-<date>.zip
-```
+The server installs straight from GitHub with `git clone`. Everything it needs is in the repository:
+
+- `deploy/shared-hosting/install.sh` installs on the first run and updates on every later run.
+- `deploy/shared-hosting/public-build/` holds the admin and landing page CSS/JS, built on the developer PC
+  (the server has no Node.js). After changing anything under `resources/`, run
+  `bash deploy/shared-hosting/build-assets.sh` in `mabigo-api` and commit the folder with the change.
+  `install.sh` warns when the committed build is older than the code.
+- `deploy/shared-hosting/env.production.example` is the production `.env` template (no secrets in it).
+
+The clone goes in your **home folder, not in `public_html`**. Only `mabigo-api/public/` is linked into the
+web folder, so `.env`, the source and the Android project can never be downloaded.
 
 The release APKs come from `mabigo-android` (see section 7).
 
@@ -41,38 +48,35 @@ The release APKs come from `mabigo-android` (see section 7).
 **Databases → Management**: create a database and a user, for example `uXXXXXXX_mabigo`. You type the password
 here and later in `.env` on the server only. Never send it in chat or email.
 
-## 4. Upload and install (SSH)
+## 4. Install (SSH)
 
-Upload the zip to your home folder with **Files → File Manager** (or `scp -P 65002`), then:
+If the GitHub repository is private, first give the server read access: run `ssh-keygen -t ed25519` on the
+server, add `~/.ssh/id_ed25519.pub` in GitHub under the repository's **Settings → Deploy keys**
+(read-only), and clone with `git@github.com:eajwebdev/mabigo.git` instead of the https address.
 
 ```bash
 cd ~
-unzip -q mabigo-api-*.zip -d mabigo-api
-cd mabigo-api
-php -v                                  # must say 8.3 or 8.4; if not, use /opt/alt/php84/usr/bin/php
-cp .env.example .env
-nano .env                               # fill in the values from section 5
-php artisan key:generate --force
-php artisan migrate --force
-php artisan db:seed --force             # creates the super admin from ADMIN_EMAIL / ADMIN_PASSWORD
-php artisan storage:link
-php artisan config:cache && php artisan route:cache && php artisan view:cache
-chmod -R 775 storage bootstrap/cache
+git clone https://github.com/eajwebdev/mabigo.git mabigo
+bash ~/mabigo/mabigo-api/deploy/shared-hosting/install.sh ~/domains/lgu-mabinay.com/public_html/mabigo
 ```
 
-Point the subdomain at Laravel's `public/` folder (use the folder you noted in step 2.1):
+The first run creates `~/mabigo/mabigo-api/.env` from the template and stops. Fill in the values from
+section 5 (`nano ~/mabigo/mabigo-api/.env`), then run the **same command again**. It then:
 
-```bash
-ls ~/domains/lgu-mabinay.com/public_html/          # the mabigo folder should be here
-rm -rf ~/domains/lgu-mabinay.com/public_html/mabigo
-ln -s ~/mabigo-api/public ~/domains/lgu-mabinay.com/public_html/mabigo
-```
+1. finds PHP 8.3 or newer (or set it: `PHP=/opt/alt/php84/usr/bin/php bash ...install.sh ...`),
+2. installs the PHP packages without dev tools, creates `APP_KEY`,
+3. copies the prebuilt CSS/JS to `public/build`,
+4. creates the tables; on the first install only, adds the settings, barangays, fares and the super admin
+   (later runs never re-seed, so the LGU's own data is kept),
+5. links storage, caches config/routes/views, restarts the queue worker,
+6. moves hPanel's placeholder folder `public_html/mabigo` aside and links it to `~/mabigo/mabigo-api/public`.
+   It refuses to touch `public_html` itself or a folder that holds other files.
 
 Open https://mabigo.lgu-mabinay.com: you should see the MabiGo landing page. The admin is at `/admin`.
 
 ## 5. `.env` values for shared hosting
 
-Fill these in on the server (`nano ~/mabigo-api/.env`). Leave every other line as it is.
+Fill these in on the server (`nano ~/mabigo/mabigo-api/.env`). Leave every other line as it is.
 
 ```dotenv
 APP_NAME=MabiGo
@@ -115,14 +119,14 @@ After any change to `.env`: `php artisan config:cache`.
 Add one job that runs **every minute** (Custom: `* * * * *`):
 
 ```
-/usr/bin/php /home/uXXXXXXX/mabigo-api/artisan schedule:run >> /dev/null 2>&1
+/usr/bin/php /home/uXXXXXXX/mabigo/mabigo-api/artisan schedule:run >> /dev/null 2>&1
 ```
 
-Use the PHP path from `which php` and your real home folder (`echo ~`). This runs the booking
+`install.sh` prints this line with the right PHP path and home folder at the end. This runs the booking
 dispatcher every 5 seconds and the queue worker (SMS). Check it after 2 minutes:
 
 ```bash
-php artisan mabigo:preflight
+cd ~/mabigo/mabigo-api && php artisan mabigo:preflight
 ```
 
 `Scheduler` and `Queue worker` must show OK. For the pilot these FAILs are expected:
@@ -142,7 +146,7 @@ cd mabigo-android
 Upload both APKs to `~/apk-upload/` on the server, then:
 
 ```bash
-cd ~/mabigo-api
+cd ~/mabigo/mabigo-api
 php artisan mabigo:publish-apk passenger ~/apk-upload/app-passenger-release.apk 0.9.0
 php artisan mabigo:publish-apk driver    ~/apk-upload/app-driver-release.apk    0.9.0
 ```
@@ -152,13 +156,20 @@ download buttons as soon as it succeeds.
 
 ## 8. Updating later
 
-1. Build a new bundle (section 1).
-2. On the server, unzip it to `~/mabigo-api-new`.
-3. Copy over `.env` and `storage/`:
-   `cp ~/mabigo-api/.env ~/mabigo-api-new/ && rm -rf ~/mabigo-api-new/storage && cp -a ~/mabigo-api/storage ~/mabigo-api-new/`
-4. Swap the folders: `mv ~/mabigo-api ~/mabigo-api-old && mv ~/mabigo-api-new ~/mabigo-api`.
-5. Rebuild the caches:
-   `cd ~/mabigo-api && php artisan migrate --force && php artisan config:cache && php artisan route:cache && php artisan view:cache`.
+On the developer PC: commit and push (with `public-build/` rebuilt if anything under `resources/` changed).
+On the server:
+
+```bash
+cd ~/mabigo && git pull && bash mabigo-api/deploy/shared-hosting/install.sh
+```
+
+The site shows a short maintenance page while it updates (the apps retry by themselves). `.env`,
+uploads and published APKs live in ignored folders, so `git pull` never touches them.
+
+Never edit files on the server: `git pull` would refuse to run. Make the change on the PC and push it.
+
+No SSH or git on the plan? `bash deploy/shared-hosting/build-bundle.sh` on the PC still makes an
+all-in-one zip; unzip it to `~/mabigo/mabigo-api` and run `install.sh` the same way.
 
 Published APKs live in `storage/app/apks` and move with `storage/`. Every app update must be signed with the
 **same keystore**; keep `mabigo-release.jks` and `keystore.properties` backed up in two safe places.
